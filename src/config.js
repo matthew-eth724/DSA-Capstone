@@ -1,0 +1,27 @@
+// Configuration, read once at startup.
+//
+// Reading the environment here rather than scattered through the code means a
+// bad value fails loudly at boot instead of on the first request that needs it.
+
+const DEFAULT_PORT = 3000;
+
+export function loadConfig(env = process.env) {
+  const rawPort = env.PORT;
+  let port = DEFAULT_PORT;
+
+  if (rawPort !== undefined && String(rawPort).trim() !== '') {
+    port = Number(rawPort);
+    // Number('') is 0 and Number('abc') is NaN; both would produce a server
+    // that listens somewhere nobody expects.
+    if (!Number.isInteger(port) || port < 0 || port > 65535) {
+      throw new Error(`PORT must be a whole number between 0 and 65535, got: ${rawPort}`);
+    }
+  }
+
+  return {
+    port,
+    host: env.HOST || '127.0.0.1',
+    // Silencing the logger in tests keeps expected-error output out of the run.
+    quiet: env.QUIET === '1',
+  };
+}

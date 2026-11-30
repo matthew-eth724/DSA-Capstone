@@ -28,8 +28,8 @@
       "dependencies": [
         "build-2"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "in-progress",
+      "evidence": "npm test 102/102 pass; ./init.sh exit 0; real server /health returns {status:ok}; 5 mutation checks caught after closing 3 test gaps; demo unaffected."
     },
     {
       "id": "build-4",
