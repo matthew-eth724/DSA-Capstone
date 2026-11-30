@@ -3,8 +3,8 @@
 ## Current State
 
 **Last Updated:** 2026-02-14
-**Active Feature:** build-4 — A working REST API (in memory)
-**Branch:** `build-4` (from `main` @ `37ba5eb`)
+**Active Feature:** build-5 — SQLite and the overselling fix
+**Branch:** `build-5` (next; `main` @ `591eca3`)
 
 ## Status
 
