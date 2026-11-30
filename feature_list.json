@@ -48,8 +48,8 @@
       "dependencies": [
         "build-4"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "in-progress",
+      "evidence": "npm test 135/135; ./init.sh exit 0; oversell demo 50->1, 49 SOLD_OUT; test fails without the fix (mutation-verified); restart persistence verified."
     },
     {
       "id": "build-6",

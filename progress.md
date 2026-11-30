@@ -4,50 +4,46 @@
 
 **Last Updated:** 2026-02-14
 **Active Feature:** build-5 — SQLite and the overselling fix
-**Branch:** `build-5` (next; `main` @ `591eca3`)
+**Branch:** `build-5` (from `main` @ `5973b0d`)
 
 ## Status
 
 ### What's Done
 
-- [x] Build 3 merged to `main` (PR #3)
-- [x] `docs/build-4.md` restored from the `pre-cleanup` tag
-- [x] `src/domain/validation.js` — shared input rules, extracted from `inventory.js`
-      so services reuse them instead of copying
-- [x] `src/repositories/memory.js` — async repository, clones in and out
-- [x] `src/services/eventService.js` — create, add tier, publish, unpublish, search
-- [x] `src/services/bookingService.js` — book, pay, cancel
-- [x] `src/lib/mockPaymentGateway.js` — deterministic, card ending 0002 declines
-- [x] `src/http/routes.js` — 10 routes, no business rules
-- [x] `docs/api-examples.md` — a curl example for every call
-- [x] 128 tests, `test/api.test.js` starting the real server on a free port
-- [x] AI-log entry for Build 4
+- [x] Build 4 merged to `main` (PR #4)
+- [x] `docs/build-5.md` restored from the `pre-cleanup` tag
+- [x] `src/db/schema.sql` — users, events, ticket_tiers, bookings, waitlist_entries,
+      with PRIMARY KEY, FOREIGN KEY, UNIQUE, CHECK (`sold >= 0 AND sold <= capacity`)
+- [x] `src/db/connection.js` — `node:sqlite`, `PRAGMA foreign_keys = ON` per
+      connection, WAL for file databases, `inTransaction` helper
+- [x] `src/repositories/sqlite.js` — same methods as `memory.js`, placeholders only,
+      with `reserveSeats`/`releaseSeats`
+- [x] `src/repositories/memory.js` — gained the same atomic reserve/release
+- [x] `scripts/seed.js` — idempotent, `npm run seed`
+- [x] `scripts/oversell-demo.js` — 50 buyers at 1 seat, shows before and after
+- [x] `test/oversell.test.js` — 7 tests including the "fails without the fix" proof
+- [x] 135 tests total
+- [x] AI-log entries for Build 5 (two prompts)
 
 ### What's In Progress
 
-- [ ] Opening the `build-4` PR and merging it
+- [ ] Commit on `build-5` — waiting for approval
+- [ ] PR into `main` — waiting for approval
 
 ### What's Next
 
-1. Commit, push `build-4`, open PR into `main`, merge
-2. Build 5: restore `docs/build-5.md`, move to SQLite, reproduce the oversell
-
-### Open question carried into Build 5
-
-The oversell bug **is** present but does not reproduce over HTTP at 20 concurrent
-requests (only 1 succeeds). It reproduces reliably when `bookingService.book()` is
-called directly: 20 of 20 succeed for 1 seat and `sold` still reads 1. So the API is
-serialising requests somewhere. Build 5 must find out where, because the fix has to
-be at the database, not by relying on that serialisation.
+1. Review and say whether to commit
+2. Build 6: restore `docs/build-6.md`, then the frontend on mock data
 
 ## Blockers / Risks
 
-- [x] RESOLVED: `docs/build-2.md` was missing; restored from `pre-cleanup`
-- [ ] `docs/build-3.md` .. `build-9.md` are still absent — each must be restored from
-      the `pre-cleanup` tag when its Build starts
-- [ ] The `pre-cleanup` tag is the only copy of the later course material. Do not
-      delete it or `git gc` it away.
+- [x] RESOLVED: the oversell bug found in Build 4 (present at service level,
+      invisible over HTTP) is now reproduced deliberately and fixed atomically
+- [ ] `docs/build-6.md` .. `build-9.md` still absent; restore each when its build starts
+- [ ] The `pre-cleanup` tag is the only copy of the later course material
 - [ ] `capstone.md` is still untracked locally
+- [ ] `data/ticketing.db` is gitignored; a fresh clone needs `npm run seed` before
+      `npm start` shows any events
 
 ## Decisions Made
 
@@ -73,34 +69,37 @@ be at the database, not by relying on that serialisation.
 
 ## Evidence of Completion
 
+Build 5:
+
+- [x] `npm test` -> `tests 135 / pass 135 / fail 0`
+- [x] `./init.sh` exit 0
+- [x] `npm run oversell` before the fix: **50 successes, 50 booking rows, 1 seat**
+      after the fix: **1 success, 49 SOLD_OUT, 1 booking row**
+- [x] The `sold` column reads 1 in BOTH runs -- which is why the demo counts
+      booking rows and why `CHECK (sold <= capacity)` cannot catch this bug
+- [x] Test proves the fix is load-bearing: the racy path is run inside the same
+      suite and asserts it oversells (`ok > 1`)
+- [x] Mutation checks: dropping `AND sold + ? <= capacity` from the UPDATE fails
+      the S08 tests; forcing the racy path fails 3 tests
+- [x] Restart persistence: seed -> start -> restart -> 3 events present; book 2 ->
+      restart -> `sold: 2` still there
+- [x] `npm run seed` run twice in a row, no duplicate rows
+
 Build 4:
 
-- [x] `npm test` -> `tests 128 / pass 128 / fail 0`
-- [x] `./init.sh` exit 0
-- [x] Every call in `docs/api-examples.md` curl-verified against a live server:
-      create 201, tier 201, publish 200, search 200 (x4 query forms),
-      book 201, decline 402, pay 200, read 200, cancel 200
-- [x] Error paths verified by hand: `PAYMENT_DECLINED` 402, stranger pays 404,
-      double pay 409 `INVALID_TRANSITION`, cancel-paid 409 `INVALID_STATE`,
-      bad JSON 400 `BAD_JSON`, missing `x-user-id` 400 `VALIDATION`
-- [x] Mutation checks, all five caught on the first pass:
-      declined card treated as success, anyone may pay, cancel a paid booking,
-      charge before the already-paid check, cancel does not release seats
-- [x] Oversell status recorded honestly: present at the service level
-      (20/20 succeed for 1 seat), not reproducible through HTTP at concurrency 20
+- [x] `npm test` 128/128; every `api-examples.md` call curl-verified; PR #4 merged
 
 Build 3:
 
-- [x] `npm test` 102/102; `./init.sh` exit 0; real `/health` verified; PR #3 merged
-      (three test gaps found by mutation and closed)
+- [x] `npm test` 102/102; real `/health` verified; PR #3 merged
 
 Build 2:
 
-- [x] `npm test` 41/41; `./init.sh` exit 0; PR #2 merged
+- [x] `npm test` 41/41; PR #2 merged
 
 Build 1:
 
-- [x] `npm run demo` + benchmark verified; PR #1 merged
+- [x] demo + benchmark verified; PR #1 merged
 
 ## Notes for Next Session
 

@@ -21,6 +21,8 @@ export function loadConfig(env = process.env) {
   return {
     port,
     host: env.HOST || '127.0.0.1',
+    // A file path, or ':memory:' for tests. The default keeps data across a restart.
+    databaseFile: env.DATABASE_FILE || 'data/ticketing.db',
     // Silencing the logger in tests keeps expected-error output out of the run.
     quiet: env.QUIET === '1',
   };

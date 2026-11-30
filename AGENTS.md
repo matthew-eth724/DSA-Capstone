@@ -24,6 +24,8 @@ If baseline verification is failing, repair that before adding new scope.
 - **One feature at a time**: exactly one build (one feature) in `feature_list.json` may be
   `in-progress` — one build at a time, no exceptions
 - **Branch per build**: work on `build-N`, open a PR into `main`, never push straight to `main`
+- **Never push without explicit approval**: the operator says when. Commit locally and stop;
+  do not `git push`, do not open a PR, do not merge until told to. Applies to every branch.
 - **Verification required**: never claim done without running the checks in `./init.sh`
 - **Money is integer minor units** (kobo/cents). No floats, no decimals, anywhere.
 - **Domain layer is pure**: `src/domain/` does no I/O, no HTTP, no DB, no clock reads

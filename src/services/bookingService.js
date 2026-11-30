@@ -18,7 +18,7 @@ function seatsLeft(tier) {
   return tier.capacity - tier.sold;
 }
 
-export function createBookingService({ repository, paymentGateway }) {
+export function createBookingService({ repository, paymentGateway, useDatabaseFix = true }) {
   async function requireBooking(reference) {
     const booking = await repository.getBookingByReference(reference);
     if (!booking) throw new DomainError('NOT_FOUND', 'Booking not found');
@@ -41,18 +41,38 @@ export function createBookingService({ repository, paymentGateway }) {
         throw new DomainError('INVALID_STATE', 'Tickets for this event are not on sale');
       }
 
-      // Read, then check, then write. Build 5 shows why this is not enough when
-      // two requests overlap.
-      const left = seatsLeft(tier);
-      if (left < quantity) {
-        const message = left === 0
-          ? `${tier.name} is sold out`
-          : `Only ${left} ticket(s) left in ${tier.name}`;
-        throw new DomainError('SOLD_OUT', message, { seatsLeft: left });
-      }
+      // --- the last-ticket problem -------------------------------------
+      // Two paths, chosen by useDatabaseFix. The default is the fixed one; the
+      // unfixed path exists so the demo and the test can prove the fix matters.
+      if (useDatabaseFix) {
+        // ONE statement reserves the seat. SQLite applies it atomically, so two
+        // callers cannot both be told they won. The changed-row count is the
+        // answer to "was I the one?"
+        const reserved = typeof repository.reserveSeats === 'function'
+          ? await repository.reserveSeats(tier.id, quantity)
+          : false;
+        if (!reserved) {
+          const current = await repository.getTier(tier.id);
+          const left = current ? seatsLeft(current) : 0;
+          const message = left <= 0
+            ? `${tier.name} is sold out`
+            : `Only ${left} ticket(s) left in ${tier.name}`;
+          throw new DomainError('SOLD_OUT', message, { seatsLeft: left });
+        }
+      } else {
+        // Read, then check, then write. Deliberately racy: Build 5 Prompt 1 needs
+        // to demonstrate the bug, so this path must not be quietly made safe.
+        const left = seatsLeft(tier);
+        if (left < quantity) {
+          const message = left === 0
+            ? `${tier.name} is sold out`
+            : `Only ${left} ticket(s) left in ${tier.name}`;
+          throw new DomainError('SOLD_OUT', message, { seatsLeft: left });
+        }
 
-      tier.sold += quantity;
-      await repository.saveTier(tier);
+        tier.sold += quantity;
+        await repository.saveTier(tier);
+      }
 
       const booking = {
         id: newId(),

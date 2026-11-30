@@ -10,22 +10,25 @@ import { loadConfig } from './config.js';
 import { createHttpServer } from './http/app.js';
 import { registerApiRoutes } from './http/routes.js';
 import { createMemoryRepository } from './repositories/memory.js';
+import { createSqliteRepository } from './repositories/sqlite.js';
+import { openDatabase } from './db/connection.js';
 import { createMockPaymentGateway } from './lib/mockPaymentGateway.js';
 import { createEventService } from './services/eventService.js';
 import { createBookingService } from './services/bookingService.js';
 
-export function buildApp({ repository = createMemoryRepository(), paymentGateway, logger = console } = {}) {
+export function buildApp({ repository, paymentGateway, logger = console } = {}) {
+  const repo = repository ?? createMemoryRepository();
   const gateway = paymentGateway ?? createMockPaymentGateway();
 
-  const eventService = createEventService({ repository });
-  const bookingService = createBookingService({ repository, paymentGateway: gateway });
+  const eventService = createEventService({ repository: repo });
+  const bookingService = createBookingService({ repository: repo, paymentGateway: gateway });
 
   const server = createHttpServer({
     logger,
     routers: [registerApiRoutes({ eventService, bookingService })],
   });
 
-  return { server, repository, paymentGateway: gateway, eventService, bookingService };
+  return { server, repository: repo, paymentGateway: gateway, eventService, bookingService };
 }
 
 // Only start listening when run directly. Importing this file from a test must
@@ -35,7 +38,17 @@ const isMain = process.argv[1] && import.meta.url === `file://${process.argv[1]}
 if (isMain) {
   const config = loadConfig();
   const logger = config.quiet ? { error: () => {} } : console;
-  const { server } = buildApp({ logger });
+
+  // Build 5: data lives in SQLite, so it survives a restart. data/ is gitignored,
+  // so create it rather than assuming it exists.
+  const { mkdirSync } = await import('node:fs');
+  const { dirname } = await import('node:path');
+  if (config.databaseFile !== ':memory:') {
+    mkdirSync(dirname(config.databaseFile), { recursive: true });
+  }
+
+  const db = openDatabase(config.databaseFile);
+  const { server } = buildApp({ logger, repository: createSqliteRepository(db) });
 
   server.listen(config.port, config.host, () => {
     const { port } = server.address();

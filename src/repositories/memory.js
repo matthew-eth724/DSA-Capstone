@@ -63,6 +63,24 @@ export function createMemoryRepository() {
       return [...tiers.values()].filter((t) => t.eventId === eventId).map(clone);
     },
 
+    // --- the overselling fix, in memory ---------------------------------
+    // Same contract as the SQLite version: check and write in one step, and
+    // report whether THIS caller won. JavaScript is single-threaded, so the
+    // whole body runs without yielding — no await, no interleaving.
+    async reserveSeats(tierId, quantity) {
+      const tier = tiers.get(tierId);
+      if (!tier) return false;
+      if (tier.sold + quantity > tier.capacity) return false;
+      tier.sold += quantity;
+      return true;
+    },
+
+    async releaseSeats(tierId, quantity) {
+      const tier = tiers.get(tierId);
+      if (!tier) return;
+      tier.sold = Math.max(0, tier.sold - quantity);
+    },
+
     // --- bookings -------------------------------------------------------
     async insertBooking(booking) {
       bookings.set(booking.id, clone(booking));

@@ -33,15 +33,19 @@ changed. One entry minimum per build.
 
 ## Build 5 — SQLite and the overselling fix
 
-### Prompt 1: reproduce the problem
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
+### Prompt 1: move to SQLite and reproduce the problem
+- **What I asked:** I asked the agent to put the data in SQLite using the database that comes with Node, with the same repository methods so the services do not change, to add a seed script, and to write a demo that fires 50 bookings at 1 seat at the same moment. I told it not to fix anything yet.
+- **What came back:** The tables with their constraints, a working repository, a seed script and the demo. The demo showed 50 successes for 1 seat and 50 booking rows.
+- **What was wrong (or "nothing"):** The agent had to be corrected on three things to get the data in at all. It put the trick that creates a missing user row in the wrong object, so every booking failed. It also forgot that the database ignores foreign keys unless you switch them on for each connection, and it returned raw database rows to the services, which expect normal camelCase objects. More importantly, the seat-count check did nothing: `sold` read 1 in both the broken and the fixed run, while 50 bookings existed. A check that `sold` stays within capacity cannot see this, because the problem is the number of booking rows, not the counter. The demo now counts bookings for that reason.
 
 ### Prompt 2: fix it
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
+- **What I asked:** Fix it in the database, not in JavaScript: reserve the seat with one statement that checks and writes together, use the number of changed rows to know who won, do not use a lock or a second check, and add a test that fails if the fix is removed.
+- **What came back:** A single `UPDATE ... WHERE sold + ? <= capacity` whose changed-row count decides the winner. Before the fix: 50 successes. After: 1 success and 49 `SOLD_OUT`.
+- **What was wrong (or "nothing"):** Two things I had to finish myself. The in-memory repository had no way to reserve a seat, so the fixed path silently failed there and seven older API tests broke; I gave it the same one-step method. And the demo alone would have been a weak proof, so the test runs the same 50 buyers down both paths in the same suite: one wins with the fix, many win without it. I checked the test bites by removing the capacity check from the `UPDATE` and by forcing the services onto the old path — both made tests fail.
+
+**Why a lock variable or a second check does not work.** A second check reads the same stale number, because every request can read before any of them writes; checking twice only makes the gap smaller, not gone. A lock variable lives in one Node process, so a second server or a script writing to the same file never sees it, and a forgotten unlock after an error blocks every later booking.
+
+**Known gap for Build 8.** Two cancel requests at the same moment could both pass the status check, and a refund must release seats exactly once.
 
 ## Build 6 — Frontend on mock data
 
