@@ -10,43 +10,50 @@
 
 ### What's Done
 
-- [x] Build 6 committed on `build-6` (pending push)
-- [x] `docs/build-7.md` restored from the `pre-cleanup` tag
-- [x] `src/lib/password.js` — scrypt, random salt per password, constant-time compare
-- [x] `src/lib/token.js` — HS256, refuses any alg but HS256, expiry, bearer parsing
-- [x] `src/services/authService.js` — signup, login, me; same error and same timing
-      for a wrong password and an unknown email
-- [x] `src/http/guards.js` — `requireUser`, `requireRole`, ownership asserts
-- [x] `src/http/authRoutes.js`, `src/http/routes.js` — token replaces `x-user-id`
-- [x] `users` table gained `email UNIQUE COLLATE NOCASE`, `role`, salt and hash
-- [x] Frontend: `session.js`, real-`fetch` `api.js`, `login.html`, `tickets.html`,
-      `organizer.html`, session bar on every page
-- [x] `test/auth.test.js` — 24 tests; `test/api.test.js` migrated to tokens
-- [x] `scripts/browser-check-auth.js` — 17 checks covering the whole Build 7 story
-- [x] `docs/api-examples.md` updated: signup, login, bearer tokens
-- [x] AI-log entry for Build 7
+- [x] Build 7 committed on `build-7` (pushed, not merged)
+- [x] `docs/build-8.md` restored from the `pre-cleanup` tag
+- [x] `src/lib/clock.js` — a clock the code asks for, so tests control "now"
+- [x] `src/domain/refundPolicy.js` — pure; 7 days 100%, 2 days 50%, else 0%,
+      exact boundary favours the attendee, `Math.floor` on cents, `EVENT_STARTED`
+- [x] Cancelling a paid booking: refund via the gateway, compare-and-set on the
+      booking status so seats are released exactly once
+- [x] `refunded_cents` column; `refund()` on the mock gateway with counters
+- [x] `src/services/waitlistService.js` — join, offer, accept, expire; one open
+      offer per tier; an offer really holds its seats
+- [x] `src/jobs/maintenance.js` — expire unpaid holds, then offer freed seats;
+      `startMaintenanceLoop` for the server
+- [x] Routes: `POST /api/waitlist`, `GET /api/tiers/:id/waitlist`,
+      `POST /api/tiers/:id/waitlist/accept`, `GET /api/bookings/:ref/refund-preview`
+- [x] UI: refund amount shown before confirming; "Join waitlist" on sold-out tiers;
+      offer countdown with Accept
+- [x] `test/build8.test.js` — 31 tests; `test/api.test.js` updated for the new cancel rule
+- [x] `scripts/browser-check-build8.js` — 15 checks; `npm run check:build8`
+- [x] AI-log entry for Build 8
 
 ### What's In Progress
 
-- [ ] Commit Build 7 on `build-7` — waiting for approval
-- [ ] Push and PRs for Builds 5, 6 and 7 — waiting for approval
+- [ ] Commit Build 8 on `build-8` — waiting for approval
+- [ ] Push — waiting for approval
 
 ### What's Next
 
 1. Review, say commit
-2. Build 8: restore `docs/build-8.md`, then refunds, waitlist, expiry
+2. Build 9: restore `docs/build-9.md`, then QR check-in, CI and security
+3. The debugging exercise needs `docs/debugging-exercise.md` from the instructor
 
 ## Blockers / Risks
 
-- [ ] **`build-5`, `build-6` and `build-7` are local only.** `main` is still at `5973b0d`.
-- [ ] `docs/build-8.md` and `build-9.md` still absent; restore each when its build starts
+- [ ] **Build 8 is local only.** `build-7` is pushed; `main` is still at `5973b0d`.
+- [ ] `docs/build-9.md` still absent; restore it when Build 9 starts
+- [ ] `docs/debugging-exercise.md` is instructor-supplied and missing, so Build 8's
+      "debugging exercise write-up" done-when item cannot be completed yet
 - [ ] The `pre-cleanup` tag is the only copy of the later course material
 - [ ] `capstone.md` is still untracked locally
-- [ ] `TOKEN_SECRET` is optional in development: without it the server warns and
-      generates a temporary secret, so every restart signs everyone out. A real
-      deployment must set it.
-- [ ] The checkout countdown is a page timer, not a server hold. Unpaid bookings do
-      not expire until Build 8.
+- [ ] The maintenance loop only runs while the server is up; nothing expires while
+      it is stopped, so a long outage means a burst of expiries on restart
+- [ ] An expired offer drops that person from the queue. That is deliberate (the
+      brief's "passes to the next person"), but it means a missed offer costs the
+      place rather than delaying it
 
 ## Decisions Made
 
@@ -72,37 +79,32 @@
 
 ## Evidence of Completion
 
-Build 7:
+Build 8:
 
-- [x] `npm test` -> `tests 160 / pass 160 / fail 0`
-- [x] `npm run check:auth` -> **17/17** in headless Chrome: organizer signs up,
-      creates an event, adds a tier, publishes, event appears publicly; attendee
-      signs up, books, sees a countdown, declined card errors and retries, pays;
-      "My tickets" shows only their booking; a second attendee sees none; an
-      attendee is told the organizer page is not for them
-- [x] `npm run check:ui` -> **14/14** (Build 6 checks migrated to real data)
-- [x] `./init.sh` exit 0 (syntax, 160 tests, 14 + 17 browser checks, demo)
-- [x] Every call in `docs/api-examples.md` re-verified with curl after the token
-      change: signup, login, me, create, tier, publish, search, book, decline
-      (402), pay (200), read own booking (200), stranger reads it (404), no token (401)
-- [x] Mutation checks, 7 deliberate breaks, all caught:
-      alg check removed, expiry check removed, signature check removed,
-      attendee may create events, any organizer may edit any event,
-      different messages for wrong password vs unknown email, fixed salt
-- [x] A missing token and a too-short password no longer return 500; all 13
-      DomainError codes have a status mapping
+- [x] `npm test` -> `tests 191 / pass 191 / fail 0`
+- [x] `npm run check:build8` -> **15/15** in headless Chrome: refund shown before
+      confirming (₦2,000 at 100%), cancel reports the refund, sold-out tier marked
+      and offers "Join waitlist", joining confirms a position, joining twice refused,
+      an offer appears with a 15:00 countdown and an Accept button, accepting makes a
+      booking
+- [x] `npm run check:ui` -> 14/14, `npm run check:auth` -> 17/17 (no regressions)
+- [x] `./init.sh` exit 0
+- [x] Refund boundaries tested exactly: 7 days = 100%, 6d23h = 50%, 2 days = 50%,
+      1d23h = 0%, plus flooring of a refund that does not divide evenly
+- [x] Cancelling twice: refunded once, seats released once (sqlite AND memory)
+- [x] Two simultaneous cancels: exactly one wins, refund once, seats once
+- [x] Waitlist order A/B/C; offer held for A; expiry passes to B; expired accept
+      gives OFFER_EXPIRED; an offer really holds its seats
+- [x] Unpaid hold expires once, frees seats once, and paying it afterwards is refused
+- [x] Mutation checks, 6 breaks: cancel releasing seats when it lost the race,
+      refund boundary `>` instead of `>=`, `Math.round` instead of `Math.floor`,
+      offer not holding seats, accept ignoring the deadline, expiry ignoring the
+      hold window. The last one initially survived and a test was added for it.
 
-Build 6:
+## Not done
 
-- [x] 14/14 browser checks; committed on `build-6` (not pushed)
-
-Build 5:
-
-- [x] 135/135; oversell 50 -> 1; committed on `build-5` (not pushed)
-
-Builds 1-4:
-
-- [x] Merged to `main` via PRs #1-#4
+- [ ] The debugging exercise write-up: `docs/debugging-exercise.md` is supplied by
+      the instructor and is not in the repo.
 
 ## Notes for Next Session
 

@@ -347,16 +347,19 @@ describe('Build 4: cancel an unpaid booking', () => {
     assert.equal(event.body.events[0].seatsLeft, 3);
   });
 
-  it('refuses to cancel a paid booking for now', async () => {
-    const { tierId } = await seedEvent();
+  it('cancels and refunds a paid booking (Build 8 replaces the Build 4 rule)', async () => {
+    // Build 4 refused this. Build 8 makes it the point of the build: a paid
+    // booking can be cancelled, and the refund follows the policy.
+    const { tierId } = await seedEvent({ priceCents: 100_000, startsAt: '2026-12-05T17:00:00Z' });
     const booking = await call('POST', '/api/bookings', { token: attendeeToken, body: { tierId, quantity: 1 } });
     await call('POST', `/api/bookings/${booking.body.reference}/pay`, {
       token: attendeeToken,
       body: { cardNumber: '4242424242424242' },
     });
+
     const res = await call('POST', `/api/bookings/${booking.body.reference}/cancel`, { token: attendeeToken });
-    assert.equal(res.status, 409);
-    assert.equal(res.body.error.code, 'INVALID_STATE');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.status, 'refunded');
   });
 });
 

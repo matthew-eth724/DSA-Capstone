@@ -65,6 +65,17 @@ else
   echo "skip: no check:auth script yet (expected before Build 7)"
 fi
 
+echo "=== Build 8 browser checks ==="
+if node -e "process.exit(require('./package.json').scripts?.['check:build8'] ? 0 : 1)"; then
+  if command -v google-chrome >/dev/null 2>&1 || command -v chromium >/dev/null 2>&1; then
+    npm run --silent check:build8
+  else
+    echo "skip: no Chrome or Chromium on PATH"
+  fi
+else
+  echo "skip: no check:build8 script yet (expected before Build 8)"
+fi
+
 echo "=== Domain demo ==="
 if node -e "process.exit(require('./package.json').scripts?.demo ? 0 : 1)"; then
   npm run demo

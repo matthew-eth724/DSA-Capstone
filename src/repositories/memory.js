@@ -18,6 +18,7 @@ export function createMemoryRepository() {
   const waitlistByTier = new Map(); // tierId -> [{ userId, quantity, joinedAt }]
   const users = new Map(); // userId -> user
   const usersByEmail = new Map(); // lowercased email -> user
+  const offersByTier = new Map(); // tierId -> open offer
 
   // Copies on the way in and out. Without this, a caller could hold a reference
   // and mutate stored state behind the repository's back, which would make the
@@ -118,6 +119,40 @@ export function createMemoryRepository() {
       return clone(bookingsByReference.get(reference));
     },
 
+    // The in-memory equivalent of the SQL compare-and-set. JavaScript runs this
+    // without yielding, so the check and the write are one indivisible step.
+    async transitionBooking(bookingId, { fromStatus, toStatus, cancelledAt = null, refundedCents = null }) {
+      const current = bookings.get(bookingId);
+      if (!current || current.status !== fromStatus) return null;
+      current.status = toStatus;
+      current.cancelledAt = cancelledAt;
+      current.refundedCents = refundedCents;
+      bookingsByReference.set(current.reference, clone(current));
+      return clone(current);
+    },
+
+    async listExpiredPending(cutoffIso) {
+      return [...bookings.values()]
+        .filter((b) => b.status === 'pending' && b.createdAt < cutoffIso)
+        .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
+        .map(clone);
+    },
+
+    // --- offers (Build 8) ------------------------------------------------
+    // One open offer per tier. An offer holds seats, so a second open offer on
+    // the same tier would hold them twice.
+    async saveOffer(offer) {
+      offersByTier.set(offer.tierId, clone(offer));
+    },
+
+    async getOffer(tierId) {
+      return clone(offersByTier.get(tierId));
+    },
+
+    async clearOffer(tierId) {
+      offersByTier.delete(tierId);
+    },
+
     async saveBooking(booking) {
       if (!bookings.has(booking.id)) return null;
       bookings.set(booking.id, clone(booking));
@@ -156,6 +191,7 @@ export function createMemoryRepository() {
 
     // Testing helper: a way to start from nothing.
     async reset() {
+      offersByTier.clear();
       users.clear();
       usersByEmail.clear();
       events.clear();

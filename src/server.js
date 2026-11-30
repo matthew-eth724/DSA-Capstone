@@ -16,6 +16,9 @@ import { createMockPaymentGateway } from './lib/mockPaymentGateway.js';
 import { createEventService } from './services/eventService.js';
 import { createBookingService } from './services/bookingService.js';
 import { createAuthService } from './services/authService.js';
+import { createWaitlistService } from './services/waitlistService.js';
+import { createMaintenance } from './jobs/maintenance.js';
+import { createSystemClock } from './lib/clock.js';
 
 export function buildApp({
   repository,
@@ -23,6 +26,8 @@ export function buildApp({
   logger = console,
   secret,
   ttlSeconds,
+  clock: clockOption,
+  offerMs,
 } = {}) {
   if (!secret) {
     throw new Error('buildApp needs a token secret');
@@ -30,9 +35,28 @@ export function buildApp({
 
   const repo = repository ?? createMemoryRepository();
   const gateway = paymentGateway ?? createMockPaymentGateway();
+  const clock = clockOption ?? createSystemClock();
 
+  // The waitlist needs a booking service, and the booking service wants to know
+  // when seats are freed so it can offer them. That is a cycle, so it is closed
+  // here by handing the booking service a callback that calls the waitlist.
+  let waitlistService = null;
   const eventService = createEventService({ repository: repo });
-  const bookingService = createBookingService({ repository: repo, paymentGateway: gateway });
+  const bookingService = createBookingService({
+    repository: repo,
+    paymentGateway: gateway,
+    clock,
+    onSeatsFreed: async (tierId) => {
+      if (!waitlistService) return;
+      if (await waitlistService.currentOffer(tierId)) return;
+      await waitlistService.offerNext(tierId);
+    },
+  });
+
+  waitlistService = createWaitlistService({ repository: repo, clock });
+  const maintenance = createMaintenance({
+    repository: repo, bookingService, waitlistService, clock,
+  });
   const authService = createAuthService({ repository: repo, secret, ttlSeconds });
   const guards = createGuards({ secret });
 
@@ -40,7 +64,7 @@ export function buildApp({
     logger,
     routers: [
       registerAuthRoutes({ authService, guards }),
-      registerApiRoutes({ eventService, bookingService, guards }),
+      registerApiRoutes({ eventService, bookingService, waitlistService, guards }),
     ],
   });
 
@@ -52,6 +76,9 @@ export function buildApp({
     bookingService,
     authService,
     guards,
+    waitlistService,
+    maintenance,
+    clock,
   };
 }
 

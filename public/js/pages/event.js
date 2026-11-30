@@ -33,6 +33,26 @@ export function mountEvent(root) {
 
   let event;
   let chosenTierId = null;
+  // Open offers by tier. Fetched with the event, so the page can show a countdown
+  // without a second round trip per tier.
+  const offersByTier = new Map();
+  // Tiers this signed-in user has already joined the queue for, so the button can
+  // say so instead of inviting a second join that the server will refuse.
+  const onListByTier = new Set();
+
+  // Asks the server who is waiting and whether this user has an offer. Kept
+  // small: the count is public, the identities are not.
+  async function refreshWaitlist(tierId) {
+    try {
+      const state = await api.getWaitlist(tierId);
+      if (state.offer) offersByTier.set(tierId, state.offer);
+      else offersByTier.delete(tierId);
+      if (state.onList) onListByTier.add(tierId);
+      else onListByTier.delete(tierId);
+    } catch {
+      // Not signed in, or the tier is unknown: nothing to show either way.
+    }
+  }
   let countdown = null;
 
   function showError(message) {
@@ -70,6 +90,21 @@ export function mountEvent(root) {
       },
     });
 
+    // A sold-out tier now offers the waitlist instead of nothing. Once you are on
+    // the list the button says so and is disabled, rather than letting you press a
+    // button the server will reject.
+    const alreadyWaiting = onListByTier.has(tier.id);
+    const joinButton = el('button', {
+      type: 'button',
+      class: 'button',
+      'aria-describedby': `tier-status-${tier.id}`,
+      disabled: alreadyWaiting,
+      onclick: () => { void joinWaitlist(tier); },
+    }, alreadyWaiting ? 'On the waitlist' : 'Join waitlist');
+
+    const offer = offersByTier.get(tier.id);
+    const offerBlock = offer ? offerPanel(tier, offer) : null;
+
     return el('li', { class: `tier${soldOut ? ' tier--soldout' : ''}${isChosen ? ' tier--chosen' : ''}` },
       el('div', { class: 'tier__main' },
         radio,
@@ -77,9 +112,78 @@ export function mountEvent(root) {
         el('span', { class: 'tier__price' },
           tier.priceCents === 0 ? 'Free' : formatMoney(tier.priceCents)),
       ),
-      el('p', { class: soldOut ? 'badge badge--soldout' : 'badge' },
-        soldOut ? 'Sold out' : `${tier.seatsLeft} left`),
+      el('div', { class: 'tier__side' },
+        el('p', {
+          id: `tier-status-${tier.id}`,
+          class: soldOut ? 'badge badge--soldout' : 'badge',
+        }, soldOut ? 'Sold out' : `${tier.seatsLeft} left`),
+        soldOut ? joinButton : null,
+      ),
+      offerBlock,
     );
+  }
+
+  async function joinWaitlist(tier) {
+    showInfo('Joining the waitlist…');
+    try {
+      const result = await api.joinWaitlist({ tierId: tier.id, quantity: 1 });
+      showInfo(`You are number ${result.position} on the waitlist for ${tier.name}.`);
+      await refreshWaitlist(tier.id);
+    } catch (error) {
+      showError(error.code === 'ALREADY_ON_WAITLIST'
+        ? 'You are already on this waitlist.'
+        : error.code === 'NOT_SOLD_OUT'
+          ? 'Seats are available — book them instead.'
+          : error.message);
+    }
+  }
+
+  // The offer shown to THIS user, with a live countdown and an Accept button.
+  //
+  // Order matters here. The countdown runs its first render immediately, and if
+  // the deadline has already passed it calls onExpire straight away — so every
+  // name that handler touches must exist before startCountdown is called. An
+  // earlier version declared them afterwards, and an expired offer threw and took
+  // the whole tier list down with it.
+  function offerPanel(tier, offer) {
+    const expiresAt = typeof offer.expiresAt === 'number' ? offer.expiresAt : Date.parse(offer.expiresAt);
+
+    const note = el('p', { class: 'offer__note' },
+      `A seat has been held for you for ${offer.quantity} ticket(s). Accept within `);
+
+    const acceptButton = el('button', {
+      type: 'button',
+      class: 'button button--primary',
+      onclick: async () => {
+        acceptButton.disabled = true;
+        try {
+          await api.acceptOffer(tier.id);
+          showInfo('Offer accepted. Your booking is ready to pay for.');
+          offersByTier.delete(tier.id);
+          await load();
+        } catch (error) {
+          showError(error.code === 'OFFER_EXPIRED'
+            ? 'That offer has expired.'
+            : error.message);
+        }
+      },
+    }, 'Accept offer');
+
+    const panel = el('div', { class: 'offer' },
+      note,
+      el('div', { class: 'offer__actions' }, acceptButton),
+    );
+
+    // Everything the callback needs now exists.
+    const timer = startCountdown(expiresAt, {
+      onExpire: () => {
+        acceptButton.disabled = true;
+        note.textContent = 'This offer has expired.';
+      },
+    });
+
+    note.append(timer.element, '.');
+    return panel;
   }
 
   // --- quantity -------------------------------------------------------
@@ -283,6 +387,13 @@ export function mountEvent(root) {
       el('p', {}, `${event.venue}, ${event.city}`),
       el('p', {}, formatDateTime(event.startsAt)),
     );
+
+    // Find out about waitlists before painting. This covers EVERY tier, not just
+    // sold-out ones: an offer holds its seats, so a tier with an offer on it shows
+    // seatsLeft > 0 and would otherwise be skipped — exactly the case where the
+    // offer needs to be shown. An earlier version filtered on seatsLeft === 0 and
+    // silently never displayed an offer at all.
+    await Promise.all(event.tiers.map((tier) => refreshWaitlist(tier.id)));
 
     clear(tierList);
     appendChildren(tierList, event.tiers.map(tierRow));

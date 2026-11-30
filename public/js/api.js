@@ -148,6 +148,26 @@ export const api = {
   async cancel(reference) {
     return request('POST', `/api/bookings/${encodeURIComponent(reference)}/cancel`);
   },
+
+  // What a cancel would give back. Shown before the attendee confirms, so a
+  // surprise at the end is impossible. The server recomputes on cancel; this is
+  // a preview, never the amount actually used.
+  async refundPreview(reference) {
+    return request('GET', `/api/bookings/${encodeURIComponent(reference)}/refund-preview`);
+  },
+
+  // --- waitlist -------------------------------------------------------
+  async joinWaitlist({ tierId, quantity = 1 }) {
+    return request('POST', '/api/waitlist', { body: { tierId, quantity } });
+  },
+
+  async getWaitlist(tierId) {
+    return request('GET', `/api/tiers/${encodeURIComponent(tierId)}/waitlist`);
+  },
+
+  async acceptOffer(tierId) {
+    return request('POST', `/api/tiers/${encodeURIComponent(tierId)}/waitlist/accept`);
+  },
 };
 
 // The number that declines with the mock gateway. Kept for the hint text.

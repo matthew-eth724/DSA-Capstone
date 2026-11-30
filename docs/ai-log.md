@@ -64,10 +64,12 @@ changed. One entry minimum per build.
 
 ## Build 8 — Refunds, waitlist, expiry, real test suite
 
-### Prompt 1:
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
+### Prompt 1: refunds, waitlist, expiry and the test suite
+- **What I asked:** I asked the agent for a clock the code asks for the time, a pure refund function with three bands, cancelling a paid booking with a refund that releases the seats exactly once, a waitlist that offers a freed seat to the front person for a limited time and then passes it on, a job that expires unpaid holds, the screen changes, and a test for every rule including each refund boundary.
+- **What came back:** All of it, and 191 tests plus 15 browser checks. The refund shows before you confirm a cancel, a sold-out tier offers "Join waitlist", and an offer shows a countdown and an Accept button.
+- **What was wrong (or "nothing"):** Six things, and most of them were found by breaking the code on purpose rather than by the tests passing. The agent had the waitlist put an expired offer back at the front of the queue, so offering again picked the same person and the queue never moved — B never got the seat. It also released seats in a `try` that could run twice, until I had the status change be the thing that decides who wins. The offer panel threw away the whole tier list when an offer had already run out, because it used a button before declaring it. The page only looked for offers on tiers with no seats left, but an offer holds its seat, so the tier shows seats still free and the offer was never looked for at all. On the cancel screen the success message was overwritten by the refresh that followed it, so the refund looked like it had not happened. And when I removed the age check from the expiry path, no test failed, because the database query was already filtering — one of the two guards was silently dead.
+
+**On the debugging exercise.** `docs/debugging-exercise.md` is supplied by the instructor and was not present, so that write-up is still to do. Recorded in `progress.md` rather than invented here.
 
 ## Build 9 — QR check-in, CI, security, demo-ready
 

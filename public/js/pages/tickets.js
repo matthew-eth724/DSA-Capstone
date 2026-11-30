@@ -32,6 +32,9 @@ export function mountTickets(root) {
   }
 
   function bookingCard(booking) {
+    // Declared first: the cancel handler below appends the confirmation into it,
+    // and a handler that ran before this line would hit a dead reference.
+    const bookingBody = el('div', { class: 'booking__body' });
     const cardInput = el('input', {
       type: 'text',
       id: `card-${booking.reference}`,
@@ -60,19 +63,58 @@ export function mountTickets(root) {
       }
     });
 
+    // Cancelling shows the refund first, then asks for confirmation. An attendee
+    // should never learn the amount after the money is already decided.
     cancelButton.addEventListener('click', async () => {
       cancelButton.disabled = true;
+      let preview;
       try {
-        await api.cancel(booking.reference);
-        showInfo('Booking cancelled.');
-        await load();
+        preview = await api.refundPreview(booking.reference);
       } catch (error) {
         showError(error.message);
         cancelButton.disabled = false;
+        return;
       }
+
+      const question = el('div', { class: 'confirm', role: 'group', 'aria-label': 'Confirm cancel' },
+        el('p', { class: 'confirm__text' },
+          preview.refundable
+            ? `Cancel this booking? You will be refunded ${formatMoney(preview.refundCents)} (${preview.percentage}% of ${formatMoney(preview.amountCents)}).`
+            : 'Cancel this unpaid booking? No payment was taken, so there is nothing to refund.'),
+      );
+
+      const yes = el('button', { type: 'button', class: 'button button--danger' }, 'Yes, cancel');
+      const no = el('button', { type: 'button', class: 'button' }, 'Keep my booking');
+
+      no.addEventListener('click', () => {
+        clear(question);
+        cancelButton.disabled = false;
+        cancelButton.focus();
+      });
+
+      yes.addEventListener('click', async () => {
+        yes.disabled = true;
+        try {
+          await api.cancel(booking.reference);
+          showInfo(preview.refundable
+            ? `Booking cancelled. ${formatMoney(preview.refundCents)} refunded.`
+            : 'Booking cancelled.');
+          await load({ keepMessage: true });
+        } catch (error) {
+          showError(error.message);
+          yes.disabled = false;
+        }
+      });
+
+      appendChildren(question, [el('div', { class: 'confirm__actions' }, yes, no)]);
+      bookingBody.append(question);
+      yes.focus();
     });
 
+    // Cancelling is allowed for pending and paid bookings both, so the actions
+    // block is not only for unpaid ones. Paying still needs a card.
     const payable = booking.status === 'pending';
+    const cancellable = booking.status === 'pending' || booking.status === 'paid';
 
     return el('li', { class: 'booking' },
       el('div', { class: 'booking__main' },
@@ -82,33 +124,44 @@ export function mountTickets(root) {
         el('p', { class: 'booking__meta' }, `Booked ${formatDateTime(booking.createdAt)}`),
         el('p', { class: `badge badge--${booking.status}` }, STATUS_TEXT[booking.status] ?? booking.status),
       ),
-      payable
+      cancellable
         ? el('div', { class: 'booking__actions' },
-          el('div', { class: 'field' },
-            el('label', { for: `card-${booking.reference}` }, 'Card number'),
-            cardInput,
-          ),
-          el('div', { class: 'booking__buttons' }, payButton, cancelButton),
+          payable
+            ? el('div', { class: 'field' },
+              el('label', { for: `card-${booking.reference}` }, 'Card number'),
+              cardInput,
+            )
+            : null,
+          el('div', { class: 'booking__buttons' },
+            payable ? payButton : null,
+            cancelButton),
         )
         : null,
+      bookingBody,
     );
   }
 
-  async function load() {
-    showInfo('Loading your tickets…');
+  // `keepMessage` exists because load() runs after actions like cancel, and its
+  // own status text would otherwise wipe the outcome the user needs to read.
+  async function load({ keepMessage = false } = {}) {
+    if (!keepMessage) showInfo('Loading your tickets…');
     try {
       const bookings = await api.listMyBookings();
       clear(list);
 
       if (bookings.length === 0) {
-        status.replaceChildren(
-          el('span', {}, 'No tickets yet. '),
-          el('a', { href: '/' }, 'Find an event'),
-        );
+        if (!keepMessage) {
+          status.replaceChildren(
+            el('span', {}, 'No tickets yet. '),
+            el('a', { href: '/' }, 'Find an event'),
+          );
+        }
         return;
       }
 
-      status.textContent = `${bookings.length} booking${bookings.length === 1 ? '' : 's'}`;
+      if (!keepMessage) {
+        status.textContent = `${bookings.length} booking${bookings.length === 1 ? '' : 's'}`;
+      }
       appendChildren(list, bookings.map(bookingCard));
     } catch (error) {
       showError(error.message);

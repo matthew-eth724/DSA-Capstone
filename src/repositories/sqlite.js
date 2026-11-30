@@ -68,6 +68,7 @@ const toBooking = (value) => {
     createdAt: value.created_at,
     paidAt: value.paid_at,
     cancelledAt: value.cancelled_at,
+    refundedCents: value.refunded_cents ?? null,
     chargeId: value.charge_id,
   };
 };
@@ -95,12 +96,26 @@ export function createSqliteRepository(db) {
     listTiersByEvent: db.prepare('SELECT * FROM ticket_tiers WHERE event_id = ?'),
 
     insertBooking: db.prepare(`INSERT INTO bookings
-      (id, reference, user_id, tier_id, event_id, quantity, amount_cents, status, created_at, paid_at, cancelled_at, charge_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+      (id, reference, user_id, tier_id, event_id, quantity, amount_cents, status, created_at, paid_at, cancelled_at, refunded_cents, charge_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
     getBooking: db.prepare('SELECT * FROM bookings WHERE id = ?'),
     getBookingByReference: db.prepare('SELECT * FROM bookings WHERE reference = ?'),
     saveBooking: db.prepare(`UPDATE bookings SET status = ?, paid_at = ?, cancelled_at = ?, charge_id = ?
                              WHERE id = ?`),
+    saveBookingFull: db.prepare(`UPDATE bookings
+                                   SET status = ?, paid_at = ?, cancelled_at = ?, charge_id = ?, refunded_cents = ?
+                                 WHERE id = ?`),
+    // Compare-and-set on the status. The WHERE clause is the guard: if another
+    // request already moved the booking, changes is 0 and this caller knows it
+    // lost. That is what makes "release the seats exactly once" true.
+    transitionBooking: db.prepare(`UPDATE bookings
+                                     SET status = ?, cancelled_at = ?, refunded_cents = ?
+                                   WHERE id = ? AND status = ?`),
+    refundedSumForTier: db.prepare(`SELECT COUNT(*) AS n FROM bookings
+                                     WHERE tier_id = ? AND status = 'refunded'`),
+    listExpiredPending: db.prepare(`SELECT * FROM bookings
+                                     WHERE status = 'pending' AND created_at < ?
+                                     ORDER BY created_at`),
     listBookingsByUser: db.prepare('SELECT * FROM bookings WHERE user_id = ?'),
     referenceExists: db.prepare('SELECT 1 FROM bookings WHERE reference = ? LIMIT 1'),
     // bookings.user_id is a FOREIGN KEY on users, but there is no signup until
@@ -109,6 +124,13 @@ export function createSqliteRepository(db) {
     ensureUser: db.prepare('INSERT OR IGNORE INTO users (id, name, email, role) VALUES (?, ?, ?, ?)'),
 
     listWaitlist: db.prepare('SELECT * FROM waitlist_entries WHERE tier_id = ? ORDER BY position'),
+    saveOffer: db.prepare(`INSERT INTO waitlist_offers (tier_id, user_id, quantity, entry_id, expires_at)
+                           VALUES (?, ?, ?, ?, ?)
+                           ON CONFLICT(tier_id) DO UPDATE SET
+                             user_id = excluded.user_id, quantity = excluded.quantity,
+                             entry_id = excluded.entry_id, expires_at = excluded.expires_at`),
+    getOffer: db.prepare('SELECT * FROM waitlist_offers WHERE tier_id = ?'),
+    clearOffer: db.prepare('DELETE FROM waitlist_offers WHERE tier_id = ?'),
     deleteWaitlist: db.prepare('DELETE FROM waitlist_entries WHERE tier_id = ?'),
     insertWaitlist: db.prepare(`INSERT INTO waitlist_entries (id, tier_id, user_id, quantity, position, joined_at)
                                 VALUES (?, ?, ?, ?, ?, ?)`),
@@ -222,7 +244,7 @@ export function createSqliteRepository(db) {
       statements.insertBooking.run(
         booking.id, booking.reference, booking.userId, booking.tierId, booking.eventId,
         booking.quantity, booking.amountCents, booking.status, booking.createdAt,
-        booking.paidAt ?? null, booking.cancelledAt ?? null, booking.chargeId ?? null,
+        booking.paidAt ?? null, booking.cancelledAt ?? null, booking.refundedCents ?? null, booking.chargeId ?? null,
       );
       return this.getBookingByReference(booking.reference);
     },
@@ -236,12 +258,27 @@ export function createSqliteRepository(db) {
     },
 
     async saveBooking(booking) {
-      const result = statements.saveBooking.run(
+      const result = statements.saveBookingFull.run(
         booking.status, booking.paidAt ?? null, booking.cancelledAt ?? null,
-        booking.chargeId ?? null, booking.id,
+        booking.chargeId ?? null, booking.refundedCents ?? null, booking.id,
       );
       if (result.changes === 0) return null;
       return this.getBookingByReference(booking.reference);
+    },
+
+    // Moves a booking only if it is still in `fromStatus`. Returns the updated
+    // booking, or null when another caller got there first. This is the guard
+    // that makes a double cancel release the seats only once.
+    async transitionBooking(bookingId, { fromStatus, toStatus, cancelledAt = null, refundedCents = null }) {
+      const result = statements.transitionBooking.run(
+        toStatus, cancelledAt, refundedCents, bookingId, fromStatus,
+      );
+      if (result.changes === 0) return null;
+      return this.getBooking(bookingId);
+    },
+
+    async listExpiredPending(cutoffIso) {
+      return statements.listExpiredPending.all(cutoffIso).map(toBooking);
     },
 
     async listBookingsByUser(userId) {
@@ -262,9 +299,38 @@ export function createSqliteRepository(db) {
 
     newId,
 
+    // --- offers (Build 8) ------------------------------------------------
+    async saveOffer(offer) {
+      statements.saveOffer.run(offer.tierId, offer.userId, offer.quantity, offer.entryId ?? null, offer.expiresAt);
+    },
+
+    async getOffer(tierId) {
+      const offer = statements.getOffer.get(tierId);
+      if (!offer) return null;
+      return {
+        tierId: offer.tier_id,
+        userId: offer.user_id,
+        quantity: offer.quantity,
+        entryId: offer.entry_id,
+        expiresAt: offer.expires_at,
+      };
+    },
+
+    async clearOffer(tierId) {
+      statements.clearOffer.run(tierId);
+    },
+
     // --- waitlists (used from Build 8) ----------------------------------
     async listWaitlist(tierId) {
-      return rows(statements.listWaitlist.all(tierId));
+      // Waitlist rows use snake_case like every other table, so they are mapped
+      // here too. Returning raw rows silently gave the service undefined userIds.
+      return statements.listWaitlist.all(tierId).map((entry) => ({
+        id: entry.id,
+        userId: entry.user_id,
+        quantity: entry.quantity,
+        position: entry.position,
+        joinedAt: entry.joined_at,
+      }));
     },
 
     async saveWaitlist(tierId, entries) {
@@ -279,6 +345,7 @@ export function createSqliteRepository(db) {
 
     async reset() {
       db.exec('DELETE FROM bookings');
+      db.exec('DELETE FROM waitlist_offers');
       db.exec('DELETE FROM waitlist_entries');
       db.exec('DELETE FROM ticket_tiers');
       db.exec('DELETE FROM events');

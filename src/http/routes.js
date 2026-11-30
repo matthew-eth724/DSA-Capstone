@@ -31,7 +31,7 @@ function parseQuery(query) {
   return { criteria, sortBy: query.sortBy ?? 'date' };
 }
 
-export function registerApiRoutes({ eventService, bookingService, guards }) {
+export function registerApiRoutes({ eventService, bookingService, waitlistService, guards }) {
   return (router) => {
     // --- events ---------------------------------------------------------
     // Only an organizer may create an event. An attendee's token is valid, but
@@ -136,6 +136,51 @@ export function registerApiRoutes({ eventService, bookingService, guards }) {
       const claims = guards.requireUser(req);
       const booking = await bookingService.cancel(req.params.reference, { userId: claims.sub });
       sendJson(res, 200, { reference: booking.reference, status: booking.status });
+    });
+
+    // --- waitlist (Build 8) ---------------------------------------------
+    post(router, '/api/waitlist', async (req, res) => {
+      const claims = guards.requireUser(req);
+      const result = await waitlistService.join({
+        tierId: req.body?.tierId,
+        userId: claims.sub,
+        quantity: req.body?.quantity ?? 1,
+      });
+      sendJson(res, 201, result);
+    });
+
+    get(router, '/api/tiers/:id/waitlist', async (req, res) => {
+      const claims = guards.requireUser(req);
+      const entries = await waitlistService.list(req.params.id);
+      const offer = await waitlistService.currentOffer(req.params.id);
+      // How many are waiting is public to the queue. WHO is waiting is not, and
+      // an offer is only shown to the person it belongs to — otherwise the page
+      // would offer an Accept button that cannot work, and leak that someone
+      // else's seat is on the table.
+      const mine = offer && offer.userId === claims.sub;
+      sendJson(res, 200, {
+        waiting: entries.length,
+        onList: entries.some((entry) => entry.userId === claims.sub),
+        offer: mine ? { quantity: offer.quantity, expiresAt: offer.expiresAt } : null,
+      });
+    });
+
+    post(router, '/api/tiers/:id/waitlist/accept', async (req, res) => {
+      const claims = guards.requireUser(req);
+      const booking = await waitlistService.accept({
+        tierId: req.params.id,
+        userId: claims.sub,
+        bookingService,
+      });
+      sendJson(res, 201, booking);
+    });
+
+    // What a cancel would refund, so the page can show the amount before the
+    // attendee confirms. The cancel recomputes it; this is a preview only.
+    get(router, '/api/bookings/:reference/refund-preview', async (req, res) => {
+      const claims = guards.requireUser(req);
+      const preview = await bookingService.previewRefund(req.params.reference, { userId: claims.sub });
+      sendJson(res, 200, preview);
     });
 
     return router;

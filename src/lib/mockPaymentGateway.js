@@ -8,6 +8,8 @@ const DECLINE_SUFFIX = '0002';
 
 export function createMockPaymentGateway({ delayMs = 0 } = {}) {
   let chargeCount = 0;
+  let refundCount = 0;
+  let refundedTotalCents = 0;
 
   return {
     // Returns { ok: true, chargeId } or { ok: false, reason }.
@@ -37,9 +39,35 @@ export function createMockPaymentGateway({ delayMs = 0 } = {}) {
       };
     },
 
+    // Giving money back. A refund of nothing is not an error; it is recorded and
+    // returns ok with zero, so a caller can tell "refunded 0" from "refund
+    // failed". A test asserts the total, which is how "refunded exactly once"
+    // gets proved rather than assumed.
+    async refund({ amountCents, chargeId }) {
+      if (!Number.isInteger(amountCents) || amountCents < 0) {
+        throw new TypeError('refund() needs a whole, non-negative amountCents');
+      }
+      refundCount += 1;
+      refundedTotalCents += amountCents;
+      return {
+        ok: true,
+        refundId: `rf_${String(refundCount).padStart(6, '0')}`,
+        amountCents,
+        chargeId,
+      };
+    },
+
     // Lets a test prove "the card was charged only once".
     get chargeCount() {
       return chargeCount;
+    },
+
+    get refundCount() {
+      return refundCount;
+    },
+
+    get refundedTotalCents() {
+      return refundedTotalCents;
     },
   };
 }

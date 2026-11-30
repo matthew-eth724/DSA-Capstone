@@ -54,6 +54,9 @@ CREATE TABLE IF NOT EXISTS bookings (
   created_at   TEXT NOT NULL,
   paid_at      TEXT,
   cancelled_at TEXT,
+  -- What was actually given back. Zero is a real answer (no refund due), so
+  -- null means "not refunded" and 0 means "refunded nothing".
+  refunded_cents INTEGER,
   charge_id    TEXT
 );
 
@@ -73,3 +76,14 @@ CREATE INDEX IF NOT EXISTS idx_tiers_event ON ticket_tiers(event_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings(user_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_reference ON bookings(reference);
 CREATE INDEX IF NOT EXISTS idx_waitlist_tier ON waitlist_entries(tier_id, position);
+
+-- One open waitlist offer per tier (Build 8).
+-- An offer holds seats, so two open offers on one tier would hold them twice.
+-- The PRIMARY KEY on tier_id is what enforces "one at a time".
+CREATE TABLE IF NOT EXISTS waitlist_offers (
+  tier_id    TEXT PRIMARY KEY REFERENCES ticket_tiers(id),
+  user_id    TEXT NOT NULL,
+  quantity   INTEGER NOT NULL CHECK (quantity >= 1),
+  entry_id   TEXT,
+  expires_at INTEGER NOT NULL
+);
