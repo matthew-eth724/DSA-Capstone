@@ -3,8 +3,8 @@
 ## Current State
 
 **Last Updated:** 2026-02-14
-**Active Feature:** build-3 — Architecture, state machine and server skeleton
-**Branch:** `build-3` (from `main` @ `8759f7d`)
+**Active Feature:** build-4 — A working REST API (in memory)
+**Branch:** `build-4` (next; `main` @ `619dd21`)
 
 ## Status
 
