@@ -3,8 +3,8 @@
 ## Current State
 
 **Last Updated:** 2026-02-14
-**Active Feature:** build-2 — Search, sorting and the first tests
-**Branch:** `build-2` (from `main` @ `8711543`)
+**Active Feature:** build-3 — Architecture, state machine and server skeleton
+**Branch:** `build-3` (next; `main` @ `43b362b`)
 
 ## Status
 

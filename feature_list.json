@@ -1,6 +1,6 @@
 {
   "project": "das-2026-capstone-ticketing",
-  "activeBuild": 2,
+  "activeBuild": 3,
   "notes": "One feature in-progress at a time. Feature ids map to the nine builds in capstone.md. Update status and evidence as work lands.",
   "features": [
     {
@@ -18,8 +18,8 @@
       "dependencies": [
         "build-1"
       ],
-      "status": "in-progress",
-      "evidence": "npm test 41/41 pass; ./init.sh exit 0; 5 mutation checks all caught; demo unaffected."
+      "status": "done",
+      "evidence": "PR #2 merged (43b362b). npm test 41/41 pass; ./init.sh exit 0; 5 mutation checks caught; demo unaffected."
     },
     {
       "id": "build-3",
