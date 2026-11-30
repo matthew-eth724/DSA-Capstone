@@ -61,7 +61,6 @@ changed. One entry minimum per build.
 - **What came back:** All of it, and 160 tests plus 17 browser checks that walk the whole story: an organizer signs up, publishes an event, an attendee signs up, books and pays.
 - **What was wrong (or "nothing"):** Logging in failed for everyone. The agent passed the stored user straight into the password check, which expects a salt and a hash, so it compared against nothing and said "incorrect password" every time. Every test still passed, because the "wrong password and unknown email look the same" test was happy that both failed. Two errors also had no status code, so a missing token came back as a server error instead of 401. And one of my seven deliberate breaks survived: trusting the `alg` field in the token header. My test for it sent an empty signature, which failed for a different reason. Only calling the verifier directly, with a correctly signed token claiming no signature is needed, caught it.
 
-**Known gap for Build 8.** An unpaid booking never actually expires; the countdown on the checkout screen is a timer in the page, not a promise from the server. The page says so rather than pretending.
 
 ## Build 8 — Refunds, waitlist, expiry, real test suite
 
