@@ -10,11 +10,14 @@ import { getToken, clearSession } from './session.js';
 const JSON_HEADERS = { 'content-type': 'application/json' };
 
 export class ApiError extends Error {
-  constructor(code, message, status) {
+  constructor(code, message, status, details = {}) {
     super(message);
     this.name = 'ApiError';
     this.code = code;
     this.status = status;
+    // Extras the server sent with the error, such as when a ticket was first
+    // used. Kept so the page can show them without re-parsing the response.
+    this.details = details;
   }
 }
 
@@ -53,7 +56,7 @@ async function request(method, path, { body, auth = true } = {}) {
     // stops every later request sending a token that is known to be dead.
     if (response.status === 401) clearSession();
 
-    throw new ApiError(code, message, response.status);
+    throw new ApiError(code, message, response.status, payload?.error?.details ?? {});
   }
 
   return payload;
@@ -154,6 +157,11 @@ export const api = {
   // a preview, never the amount actually used.
   async refundPreview(reference) {
     return request('GET', `/api/bookings/${encodeURIComponent(reference)}/refund-preview`);
+  },
+
+  // --- check-in -------------------------------------------------------
+  async checkin({ code, eventId }) {
+    return request('POST', '/api/checkin', { body: { code, eventId } });
   },
 
   // --- waitlist -------------------------------------------------------

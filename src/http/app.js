@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 import { DomainError } from '../domain/errors.js';
 import { createRouter, get, match } from './router.js';
+import { SECURITY_HEADERS, withSecurityHeaders } from './securityHeaders.js';
 
 const PUBLIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'public');
 
@@ -39,6 +40,10 @@ const CONTENT_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  // The vendored QR encoder ships as .mjs. Without this the browser refuses it:
+  // a module script must be served with a JavaScript MIME type, and the fallback
+  // of application/octet-stream makes the import fail with a confusing error.
+  '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
@@ -138,6 +143,10 @@ const STATUS_BY_CODE = {
   INVALID_TRANSITION: 409,
   NOT_SOLD_OUT: 409,
   PAYMENT_DECLINED: 402,
+  INVALID: 400,
+  WRONG_EVENT: 409,
+  DUPLICATE: 409,
+  RATE_LIMITED: 429,
   PAYLOAD_TOO_LARGE: 413,
   METHOD_NOT_ALLOWED: 405,
 };
@@ -148,7 +157,7 @@ export function statusForCode(code) {
   return STATUS_BY_CODE[code] ?? 500;
 }
 
-export function createApp({ routers = [], logger = console } = {}) {
+export function createApp({ routers = [], logger = console, securityHeaders = SECURITY_HEADERS } = {}) {
   const router = createRouter();
   get(router, '/health', (_req, res) => {
     sendJson(res, 200, { status: 'ok' });
@@ -156,6 +165,15 @@ export function createApp({ routers = [], logger = console } = {}) {
   for (const register of routers) register(router);
 
   return async function handle(req, res) {
+    // Wrap writeHead once, here, rather than adding headers at each call site.
+    // A response written somewhere that forgot the headers is exactly how a
+    // security header quietly stops applying to one route.
+    const originalWriteHead = res.writeHead.bind(res);
+    res.writeHead = (status, headers = {}) => {
+      const [nextStatus, nextHeaders] = withSecurityHeaders(status, headers);
+      return originalWriteHead(nextStatus, { ...nextHeaders, ...securityHeaders });
+    };
+
     const urlPath = req.url ?? '/';
     const method = req.method ?? 'GET';
 

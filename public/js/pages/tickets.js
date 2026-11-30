@@ -3,6 +3,7 @@
 import { api } from '../api.js';
 import { el, clear, appendChildren, formatMoney, formatDateTime } from '../ui.js';
 import { requireSignIn, isSignedIn, mountSessionBar, getUser } from '../session.js';
+import { qrDataUrl } from '../qr.js';
 
 const STATUS_TEXT = {
   pending: 'Not paid yet',
@@ -29,6 +30,26 @@ export function mountTickets(root) {
 
   function showInfo(message) {
     status.replaceChildren(el('span', {}, message));
+  }
+
+  // A QR image plus the code as text, so a scan failure is not a dead end: staff
+  // can type the code in.
+  function ticketQr(booking) {
+    const img = el('img', {
+      class: 'ticket-qr__image',
+      src: qrDataUrl(booking.ticketCode, { scale: 5, margin: 3 }),
+      // Alt text describes the purpose; the code itself is shown beside it and is
+      // unreadable out loud, so it is not repeated here.
+      alt: `QR code for booking ${booking.reference}`,
+      width: '150',
+      height: '150',
+    });
+
+    return el('div', { class: 'ticket-qr' },
+      img,
+      el('p', { class: 'ticket-qr__hint' }, 'Show this at the door.'),
+      el('p', { class: 'ticket-qr__code' }, booking.ticketCode),
+    );
   }
 
   function bookingCard(booking) {
@@ -124,6 +145,9 @@ export function mountTickets(root) {
         el('p', { class: 'booking__meta' }, `Booked ${formatDateTime(booking.createdAt)}`),
         el('p', { class: `badge badge--${booking.status}` }, STATUS_TEXT[booking.status] ?? booking.status),
       ),
+      // The QR for a paid ticket. Drawn from the server-signed ticket code, so a
+      // screenshot cannot be edited into a valid one.
+      booking.ticketCode ? ticketQr(booking) : null,
       cancellable
         ? el('div', { class: 'booking__actions' },
           payable

@@ -20,11 +20,14 @@ export function loadConfig(env = process.env) {
     }
   }
 
-  // A real deployment must supply TOKEN_SECRET: a generated one changes on every
-  // restart, so every signed-in user is logged out, and two servers would not
-  // accept each other's tokens. Development gets a warning instead of a crash.
+  // A real deployment must supply TOKEN_SECRET, and TICKET_SECRET separately. A
+  // ticket secret that is also the login secret means a leaked ticket forgery
+  // tool can mint sessions.
   const usingDevSecret = !env.TOKEN_SECRET;
   const tokenSecret = usingDevSecret ? generateSecret() : env.TOKEN_SECRET;
+
+  const usingDevTicketSecret = !env.TICKET_SECRET;
+  const ticketSecret = usingDevTicketSecret ? generateSecret() : env.TICKET_SECRET;
 
   return {
     port,
@@ -32,7 +35,9 @@ export function loadConfig(env = process.env) {
     // A file path, or ':memory:' for tests. The default keeps data across a restart.
     databaseFile: env.DATABASE_FILE || 'data/ticketing.db',
     tokenSecret,
+    ticketSecret,
     usingDevSecret,
+    usingDevTicketSecret,
     // 8 hours by default; tests set a small value to check expiry.
     tokenTtlSeconds: env.TOKEN_TTL_SECONDS ? Number(env.TOKEN_TTL_SECONDS) : undefined,
     // Silencing the logger in tests keeps expected-error output out of the run.

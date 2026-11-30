@@ -57,7 +57,10 @@ CREATE TABLE IF NOT EXISTS bookings (
   -- What was actually given back. Zero is a real answer (no refund due), so
   -- null means "not refunded" and 0 means "refunded nothing".
   refunded_cents INTEGER,
-  charge_id    TEXT
+  charge_id    TEXT,
+  -- When the ticket was used at the door, and by which staff member.
+  checked_in_at TEXT,
+  checked_in_by TEXT
 );
 
 CREATE TABLE IF NOT EXISTS waitlist_entries (

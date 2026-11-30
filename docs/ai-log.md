@@ -73,7 +73,7 @@ changed. One entry minimum per build.
 
 ## Build 9 — QR check-in, CI, security, demo-ready
 
-### Prompt 1:
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
+### Prompt 1: QR check-in, CI and security
+- **What I asked:** I asked the agent for signed ticket codes with their own secret, a QR code on every paid ticket, a staff-only check-in that rejects forged, repeated, cancelled and wrong-event codes and admits only one of two simultaneous scans, security headers, rate limiting on login and check-in, a CI workflow, a security checklist and a `.env.example`.
+- **What came back:** All of it. 214 tests and 13 browser checks that walk the whole story: organizer publishes, attendee books, pays and sees a QR, staff scans it, a second scan is refused, a forged code is refused.
+- **What was wrong (or "nothing"):** Four things. The vendored QR encoder the brief names was not in the course repository at all, so the agent wrote one, and it produced codes that looked correct and decoded to nothing. I only found that because I checked them with a real decoder rather than trusting the picture: none of the four scanned. A known-good MIT library was vendored in its place, which is the right call for something the brief calls a black box. Next, the security headers immediately broke every page: the pages had inline `<script>` blocks, which a policy allowing only this origin's own files correctly blocks. The fix was to move the scripts into files, not to loosen the policy. And the check-in page failed to load because the vendored encoder ends in `.mjs` and the server did not know that extension, so the browser refused it as a module. I also ran the whole suite on Node 22, which is what the CI workflow uses, rather than assuming it behaved like the 24 on this machine.

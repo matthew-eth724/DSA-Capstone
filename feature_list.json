@@ -1,6 +1,6 @@
 {
   "project": "das-2026-capstone-ticketing",
-  "activeBuild": 8,
+  "activeBuild": 9,
   "notes": "One feature in-progress at a time. Feature ids map to the nine builds in capstone.md. Update status and evidence as work lands.",
   "features": [
     {
@@ -79,8 +79,8 @@
       "dependencies": [
         "build-7"
       ],
-      "status": "in-progress",
-      "evidence": "npm test 191/191; check:build8 15/15; check:ui 14/14; check:auth 17/17; ./init.sh exit 0; 6 mutations caught. Debugging exercise outstanding."
+      "status": "done",
+      "evidence": "Committed 2db5be4 on build-8, not pushed. npm test 191/191; check:build8 15/15; 6 mutations caught."
     },
     {
       "id": "build-9",
@@ -89,8 +89,8 @@
       "dependencies": [
         "build-8"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "in-progress",
+      "evidence": "npm test 214/214 on Node 22 and 24; check:build9 13/13; QR verified by OpenCV 5/5; 6 mutations caught. CI written but not yet run on GitHub."
     }
   ]
 }

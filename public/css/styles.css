@@ -383,3 +383,49 @@ input[type="number"] { -moz-appearance: textfield; }
 .offer__note { margin: 0 0 8px; }
 
 .booking__body:empty { display: none; }
+
+/* --- Build 9: ticket QR and check-in -------------------------------- */
+
+.ticket-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.ticket-qr__image { display: block; image-rendering: pixelated; }
+.ticket-qr__hint { margin: 0; font-size: 0.8125rem; color: var(--muted); }
+.ticket-qr__code {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+  word-break: break-all;
+  text-align: center;
+  max-width: 22ch;
+}
+
+.checkin { max-width: 520px; margin: 0 auto; }
+.checkin__lede { color: var(--muted); margin-top: 0; }
+.checkin input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+.outcome {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  min-height: 0;
+}
+
+.outcome:empty { display: none; }
+
+.outcome__title { margin: 0; font-weight: 700; }
+.outcome__detail { margin: 6px 0 0; color: var(--muted); }
+
+.outcome--ok { background: #e8f5ee; border-color: #cfe6d8; color: var(--ok); }
+.outcome--warn { background: #fff4e5; border-color: #f0dcc0; color: var(--warn); }
+.outcome--error { background: #fdecea; border-color: #f5c6c0; color: var(--error); }

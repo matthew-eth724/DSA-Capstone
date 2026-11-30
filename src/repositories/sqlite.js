@@ -69,6 +69,8 @@ const toBooking = (value) => {
     paidAt: value.paid_at,
     cancelledAt: value.cancelled_at,
     refundedCents: value.refunded_cents ?? null,
+    checkedInAt: value.checked_in_at ?? null,
+    checkedInBy: value.checked_in_by ?? null,
     chargeId: value.charge_id,
   };
 };
@@ -108,8 +110,13 @@ export function createSqliteRepository(db) {
     // Compare-and-set on the status. The WHERE clause is the guard: if another
     // request already moved the booking, changes is 0 and this caller knows it
     // lost. That is what makes "release the seats exactly once" true.
+    // One statement, several optional fields. SQLite cannot take a conditional
+    // SET list, so the check-in columns are written from the same call: a cancel
+    // passes null, a check-in passes a time and a staff id.
     transitionBooking: db.prepare(`UPDATE bookings
-                                     SET status = ?, cancelled_at = ?, refunded_cents = ?
+                                     SET status = ?, cancelled_at = ?, refunded_cents = ?,
+                                         checked_in_at = COALESCE(?, checked_in_at),
+                                         checked_in_by = COALESCE(?, checked_in_by)
                                    WHERE id = ? AND status = ?`),
     refundedSumForTier: db.prepare(`SELECT COUNT(*) AS n FROM bookings
                                      WHERE tier_id = ? AND status = 'refunded'`),
@@ -269,9 +276,12 @@ export function createSqliteRepository(db) {
     // Moves a booking only if it is still in `fromStatus`. Returns the updated
     // booking, or null when another caller got there first. This is the guard
     // that makes a double cancel release the seats only once.
-    async transitionBooking(bookingId, { fromStatus, toStatus, cancelledAt = null, refundedCents = null }) {
+    async transitionBooking(bookingId, {
+      fromStatus, toStatus, cancelledAt = null, refundedCents = null,
+      checkedInAt = null, checkedInBy = null,
+    }) {
       const result = statements.transitionBooking.run(
-        toStatus, cancelledAt, refundedCents, bookingId, fromStatus,
+        toStatus, cancelledAt, refundedCents, checkedInAt, checkedInBy, bookingId, fromStatus,
       );
       if (result.changes === 0) return null;
       return this.getBooking(bookingId);

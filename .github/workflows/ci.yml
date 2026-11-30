@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # There are no dependencies, so there is nothing to install and no lockfile
+      # to keep in step. `npm ci` would fail here without a package-lock.json.
+      - name: Show Node version
+        run: node --version
+
+      - name: Run the tests
+        run: npm test
+
+      # A syntax gate, so a broken file fails clearly rather than as a confusing
+      # test error somewhere else.
+      - name: Syntax check every source file
+        run: find src scripts test -name '*.js' -type f -print0 | xargs -0 -r -n1 node --check

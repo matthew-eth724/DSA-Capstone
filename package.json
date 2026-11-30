@@ -16,6 +16,7 @@
     "oversell": "node --disable-warning=ExperimentalWarning scripts/oversell-demo.js",
     "check:ui": "node scripts/check-ui.js",
     "check:auth": "node scripts/check-auth-ui.js",
-    "check:build8": "node scripts/check-build8-ui.js"
+    "check:build8": "node scripts/check-build8-ui.js",
+    "check:build9": "node scripts/check-build9-ui.js"
   }
 }

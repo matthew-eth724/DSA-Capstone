@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Events — Ticketing</title>
   <link rel="stylesheet" href="/css/styles.css">
-  <script type="module" src="/js/pages/home.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -22,11 +21,6 @@
     <p>Mock data. Payments are simulated.</p>
   </footer>
 
-  <script type="module">
-    import { mountHome } from '/js/pages/home.js';
-    import { mountSessionBar } from '/js/session.js';
-    mountSessionBar(document.getElementById('session'));
-    mountHome(document.getElementById('app'));
-  </script>
+  <script type="module" src="/js/pages/index.entry.js"></script>
 </body>
 </html>

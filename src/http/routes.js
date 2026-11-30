@@ -31,7 +31,18 @@ function parseQuery(query) {
   return { criteria, sortBy: query.sortBy ?? 'date' };
 }
 
-export function registerApiRoutes({ eventService, bookingService, waitlistService, guards }) {
+export function registerApiRoutes({ eventService, bookingService, waitlistService, guards, ticketCodeFor }) {
+  // A paid booking carries a signed ticket code, so the page can draw the QR
+  // without asking for it separately. Only paid and checked-in bookings get one:
+  // an unpaid hold is not a ticket, and a cancelled one must never be scannable.
+  function addTicketCode(booking) {
+    const usable = booking.status === 'paid' || booking.status === 'checked_in';
+    return {
+      ...booking,
+      ticketCode: usable && ticketCodeFor ? ticketCodeFor(booking) : null,
+    };
+  }
+
   return (router) => {
     // --- events ---------------------------------------------------------
     // Only an organizer may create an event. An attendee's token is valid, but
@@ -107,7 +118,7 @@ export function registerApiRoutes({ eventService, bookingService, waitlistServic
     get(router, '/api/bookings', async (req, res) => {
       const claims = guards.requireUser(req);
       const bookings = await bookingService.listForUser(claims.sub);
-      sendJson(res, 200, { bookings });
+      sendJson(res, 200, { bookings: bookings.map(addTicketCode) });
     });
 
     get(router, '/api/bookings/:reference', async (req, res) => {
@@ -116,7 +127,7 @@ export function registerApiRoutes({ eventService, bookingService, waitlistServic
       if (booking.userId !== claims.sub) {
         throw new DomainError('NOT_FOUND', 'Booking not found');
       }
-      sendJson(res, 200, booking);
+      sendJson(res, 200, addTicketCode(booking));
     });
 
     post(router, '/api/bookings/:reference/pay', async (req, res) => {

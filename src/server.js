@@ -18,6 +18,10 @@ import { createBookingService } from './services/bookingService.js';
 import { createAuthService } from './services/authService.js';
 import { createWaitlistService } from './services/waitlistService.js';
 import { createMaintenance } from './jobs/maintenance.js';
+import { createCheckinService } from './services/checkinService.js';
+import { registerCheckinRoutes } from './http/checkinRoutes.js';
+import { createRateLimiter } from './lib/rateLimit.js';
+import { ticketCodeFor } from './lib/ticketToken.js';
 import { createSystemClock } from './lib/clock.js';
 
 export function buildApp({
@@ -28,6 +32,9 @@ export function buildApp({
   ttlSeconds,
   clock: clockOption,
   offerMs,
+  ticketSecret,
+  loginLimiter,
+  checkinLimiter,
 } = {}) {
   if (!secret) {
     throw new Error('buildApp needs a token secret');
@@ -54,6 +61,9 @@ export function buildApp({
   });
 
   waitlistService = createWaitlistService({ repository: repo, clock });
+  const checkinService = ticketSecret
+    ? createCheckinService({ repository: repo, ticketSecret, clock })
+    : null;
   const maintenance = createMaintenance({
     repository: repo, bookingService, waitlistService, clock,
   });
@@ -63,8 +73,16 @@ export function buildApp({
   const server = createHttpServer({
     logger,
     routers: [
-      registerAuthRoutes({ authService, guards }),
-      registerApiRoutes({ eventService, bookingService, waitlistService, guards }),
+      registerAuthRoutes({ authService, guards, loginLimiter }),
+      registerApiRoutes({
+        eventService, bookingService, waitlistService, guards,
+        ticketCodeFor: ticketSecret
+          ? (booking) => ticketCodeFor(booking, { secret: ticketSecret, now: () => clock.now() })
+          : null,
+      }),
+      ...(checkinService
+        ? [registerCheckinRoutes({ checkinService, guards, checkinLimiter })]
+        : []),
     ],
   });
 
@@ -77,6 +95,7 @@ export function buildApp({
     authService,
     guards,
     waitlistService,
+    checkinService,
     maintenance,
     clock,
   };
@@ -104,12 +123,19 @@ if (isMain) {
     repository: createSqliteRepository(db),
     secret: config.tokenSecret,
     ttlSeconds: config.tokenTtlSeconds,
+    ticketSecret: config.ticketSecret,
+    loginLimiter: createRateLimiter({ limit: 20, windowMs: 15 * 60 * 1000 }),
+    checkinLimiter: createRateLimiter({ limit: 120, windowMs: 60 * 1000 }),
   });
 
   server.listen(config.port, config.host, () => {
     const { port } = server.address();
     console.log(`Ticketing server listening on http://${config.host}:${port}`);
     console.log(`Health check: http://${config.host}:${port}/health`);
+    if (config.usingDevTicketSecret) {
+      console.warn('WARNING: TICKET_SECRET was not set, so a temporary one is in use.');
+      console.warn('         QR codes issued before a restart stop working.');
+    }
     if (config.usingDevSecret) {
       console.warn('WARNING: TOKEN_SECRET was not set, so a temporary one is in use.');
       console.warn('         Every restart invalidates existing tokens.');

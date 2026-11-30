@@ -121,12 +121,17 @@ export function createMemoryRepository() {
 
     // The in-memory equivalent of the SQL compare-and-set. JavaScript runs this
     // without yielding, so the check and the write are one indivisible step.
-    async transitionBooking(bookingId, { fromStatus, toStatus, cancelledAt = null, refundedCents = null }) {
+    async transitionBooking(bookingId, {
+      fromStatus, toStatus, cancelledAt = null, refundedCents = null,
+      checkedInAt = null, checkedInBy = null,
+    }) {
       const current = bookings.get(bookingId);
       if (!current || current.status !== fromStatus) return null;
       current.status = toStatus;
       current.cancelledAt = cancelledAt;
       current.refundedCents = refundedCents;
+      if (checkedInAt) current.checkedInAt = checkedInAt;
+      if (checkedInBy) current.checkedInBy = checkedInBy;
       bookingsByReference.set(current.reference, clone(current));
       return clone(current);
     },
