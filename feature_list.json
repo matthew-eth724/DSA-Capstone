@@ -38,8 +38,8 @@
       "dependencies": [
         "build-3"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "in-progress",
+      "evidence": "npm test 128/128; ./init.sh exit 0; every api-examples call curl-verified; 5 mutation checks caught."
     },
     {
       "id": "build-5",

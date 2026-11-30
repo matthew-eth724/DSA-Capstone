@@ -27,9 +27,9 @@ changed. One entry minimum per build.
 ## Build 4 — A working REST API (in memory)
 
 ### Prompt 1:
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
+- **What I asked:** I asked the agent to build the in-memory API: a repository the services receive rather than import, event and booking services holding all the rules, a fake card gateway, the routes, a curl example for every call, and tests that start the real server. I told it not to add locks or transactions yet.
+- **What came back:** All of it. The repository, two services, the fake gateway, ten routes, `docs/api-examples.md`, and 128 tests. Every call in the examples file works with curl.
+- **What was wrong (or "nothing"):** Two things. First, the agent copied the input-checking helpers into a new file instead of moving them, so the same rules existed twice and could drift apart; I had it delete the originals and import one copy. Second, and more useful: I broke the code on purpose five ways and this time the tests caught all five, including a card that gets charged twice. That looked like a good suite. Then I tested the agent's claim that the last-ticket race still exists, by firing 20 bookings at 1 seat. Through the API only 1 got through, which made it look fixed. Calling the service directly, all 20 got through for 1 seat, and the seat count still said 1. So the bug is real and the API test was hiding it — the requests were being handled one at a time. I have not fixed it: the brief says not to, and reproducing it properly is the next build. I have written down exactly how to reproduce it.
 
 ## Build 5 — SQLite and the overselling fix
 

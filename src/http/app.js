@@ -129,6 +129,7 @@ const STATUS_BY_CODE = {
   INVALID_STATE: 409,
   INVALID_TRANSITION: 409,
   NOT_SOLD_OUT: 409,
+  PAYMENT_DECLINED: 402,
   PAYLOAD_TOO_LARGE: 413,
   METHOD_NOT_ALLOWED: 405,
 };
@@ -160,6 +161,9 @@ export function createApp({ routers = [], logger = console } = {}) {
 
       if (found) {
         req.params = found.params;
+        // Query string split here, once, so every handler sees the same shape
+        // instead of each parsing req.url itself.
+        req.query = Object.fromEntries(new URL(urlPath, 'http://localhost').searchParams);
         if (method !== 'GET' && method !== 'HEAD') {
           req.body = await readJsonBody(req);
         }
