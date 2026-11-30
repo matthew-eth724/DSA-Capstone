@@ -1,177 +1,154 @@
 // The only file the pages talk to for data.
 //
-// Pages must never call fetch themselves. When Build 7 connects the real API,
-// only this file changes: every function already returns the same shape and
-// rejects with the same { code, message } error.
-//
-// The mock keeps state in memory, so booking and cancelling behave consistently
-// for as long as the page is open.
+// Every function returns a promise and rejects with an error carrying a `code`
+// and a `message`, the same shape the pages already handled against mock data.
+// That is deliberate: swapping the mock for the real API changed this file and
+// nothing else in the pages.
 
-import { events as seedEvents, DECLINE_CARD } from './mockData.js';
+import { getToken, clearSession } from './session.js';
 
-const HOLD_MINUTES = 10;
+const JSON_HEADERS = { 'content-type': 'application/json' };
 
-// Deep-ish copy on the way out, so a page cannot mutate the "database".
-const clone = (value) => JSON.parse(JSON.stringify(value));
-
-// Remaining time in the hold. A real API would return this; the mock invents it.
-const holds = new Map();
-
-function apiError(code, message) {
-  const error = new Error(message);
-  error.code = code;
-  return error;
-}
-
-function findEvent(id) {
-  const event = seedEvents.find((e) => e.id === id);
-  if (!event) throw apiError('NOT_FOUND', 'Event not found');
-  return event;
-}
-
-function findTier(tierId) {
-  for (const event of seedEvents) {
-    const tier = event.tiers.find((t) => t.id === tierId);
-    if (tier) return { event, tier };
+export class ApiError extends Error {
+  constructor(code, message, status) {
+    super(message);
+    this.name = 'ApiError';
+    this.code = code;
+    this.status = status;
   }
-  throw apiError('NOT_FOUND', 'Ticket tier not found');
 }
 
-// Same filtering rules as src/domain/eventSearch.js, kept deliberately small:
-// this is stand-in data access, not a second rules engine.
-function matchesQuery(event, q) {
-  if (!q) return true;
-  const needle = q.toLowerCase();
-  return event.title.toLowerCase().includes(needle)
-    || event.venue.toLowerCase().includes(needle);
+async function request(method, path, { body, auth = true } = {}) {
+  const headers = { ...JSON_HEADERS };
+  if (auth) {
+    const token = getToken();
+    if (token) headers.authorization = `Bearer ${token}`;
+  }
+
+  let response;
+  try {
+    response = await fetch(path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    // A network failure is not an API error; say so plainly.
+    throw new ApiError('NETWORK', 'Could not reach the server. Check your connection.', 0);
+  }
+
+  const text = await response.text();
+  let payload = null;
+  try {
+    payload = text === '' ? null : JSON.parse(text);
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    const code = payload?.error?.code ?? 'UNKNOWN';
+    const message = payload?.error?.message ?? `Request failed (${response.status})`;
+
+    // A rejected token means the session is no longer usable. Clearing it here
+    // stops every later request sending a token that is known to be dead.
+    if (response.status === 401) clearSession();
+
+    throw new ApiError(code, message, response.status);
+  }
+
+  return payload;
 }
 
-function matchesCity(event, city) {
-  if (!city) return true;
-  return event.city.toLowerCase() === city.toLowerCase();
+// Turning UI criteria into query parameters belongs here, next to the request.
+function toQueryString({ q, city, maxPriceCents, sortBy } = {}) {
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (city) params.set('city', city);
+  if (maxPriceCents !== undefined && maxPriceCents !== null) {
+    params.set('maxPriceCents', String(maxPriceCents));
+  }
+  if (sortBy) params.set('sortBy', sortBy);
+  const query = params.toString();
+  return query ? `?${query}` : '';
 }
-
-function matchesMaxPrice(event, maxPriceCents) {
-  if (maxPriceCents === undefined || maxPriceCents === null) return true;
-  if (event.cheapestPriceCents === null) return false;
-  return event.cheapestPriceCents <= maxPriceCents;
-}
-
-const COMPARATORS = {
-  date: (a, b) => new Date(a.startsAt) - new Date(b.startsAt) || a.title.localeCompare(b.title),
-  price: (a, b) => (a.cheapestPriceCents ?? Infinity) - (b.cheapestPriceCents ?? Infinity)
-    || a.title.localeCompare(b.title),
-  availability: (a, b) => b.seatsLeft - a.seatsLeft || a.title.localeCompare(b.title),
-};
 
 export const api = {
-  // GET /api/events
-  async listEvents({ q, city, maxPriceCents, sortBy = 'date' } = {}) {
-    const filtered = seedEvents
-      .filter((event) => event.status === 'published')
-      .filter((event) => matchesQuery(event, q))
-      .filter((event) => matchesCity(event, city))
-      .filter((event) => matchesMaxPrice(event, maxPriceCents));
-
-    const compare = COMPARATORS[sortBy];
-    if (!compare) throw apiError('VALIDATION', `Unknown sort: ${sortBy}`);
-    return filtered.slice().sort(compare).map(clone);
+  // --- auth -----------------------------------------------------------
+  async signup({ email, password, role = 'attendee', name }) {
+    return request('POST', '/api/auth/signup', {
+      auth: false,
+      body: { email, password, role, name },
+    });
   },
 
-  // GET /api/events/:id
+  async login({ email, password }) {
+    return request('POST', '/api/auth/login', { auth: false, body: { email, password } });
+  },
+
+  async me() {
+    const { user } = await request('GET', '/api/auth/me');
+    return user;
+  },
+
+  // --- events ---------------------------------------------------------
+  async listEvents(criteria = {}) {
+    const { events } = await request('GET', `/api/events${toQueryString(criteria)}`, { auth: false });
+    return events;
+  },
+
   async getEvent(id) {
-    return clone(findEvent(id));
+    // Sent with the token when there is one, so an organizer can open their own
+    // draft. An anonymous visitor simply gets 404 for the same URL.
+    return request('GET', `/api/events/${encodeURIComponent(id)}`);
   },
 
-  // POST /api/bookings
-  async createBooking({ tierId, quantity, userId = 'demo-attendee' }) {
-    const { event, tier } = findTier(tierId);
-
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
-      throw apiError('VALIDATION', 'quantity must be between 1 and 10');
-    }
-    if (quantity > tier.seatsLeft) {
-      const message = tier.seatsLeft === 0
-        ? `${tier.name} is sold out`
-        : `Only ${tier.seatsLeft} ticket(s) left in ${tier.name}`;
-      throw apiError('SOLD_OUT', message);
-    }
-
-    tier.sold += quantity;
-    tier.seatsLeft -= quantity;
-    event.seatsLeft -= quantity;
-
-    // A real server generates this. Here it is short and readable.
-    const reference = `MOCK${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-    const booking = {
-      id: `bk_${reference}`,
-      reference,
-      userId,
-      tierId,
-      eventId: event.id,
-      quantity,
-      amountCents: tier.priceCents * quantity,
-      status: 'pending',
-      createdAt: new Date().toISOString(),
-      paidAt: null,
-      cancelledAt: null,
-    };
-
-    holds.set(reference, { booking: clone(booking), deadline: Date.now() + HOLD_MINUTES * 60_000 });
-    return clone(booking);
+  async listMyEvents() {
+    const { events } = await request('GET', '/api/events/mine');
+    return events;
   },
 
-  // POST /api/bookings/:reference/pay
-  async pay(reference, { cardNumber } = {}) {
-    const hold = holds.get(reference);
-    if (!hold) throw apiError('NOT_FOUND', 'Booking not found');
-
-    if (hold.booking.status !== 'pending') {
-      throw apiError('INVALID_TRANSITION', 'This booking is already paid');
-    }
-
-    if (typeof cardNumber !== 'string' || cardNumber.trim().length < 12) {
-      throw apiError('VALIDATION', 'Enter a card number');
-    }
-
-    // A declined card leaves the booking pending, so the attendee can retry.
-    if (cardNumber.trim().endsWith(DECLINE_CARD.slice(-4))) {
-      throw apiError('PAYMENT_DECLINED', 'The card was declined');
-    }
-
-    hold.booking.status = 'paid';
-    hold.booking.paidAt = new Date().toISOString();
-    return {
-      reference: hold.booking.reference,
-      status: hold.booking.status,
-      amountCents: hold.booking.amountCents,
-    };
+  async createEvent({ title, city, venue, startsAt }) {
+    return request('POST', '/api/events', { body: { title, city, venue, startsAt } });
   },
 
-  // POST /api/bookings/:reference/cancel
+  async addTier(eventId, { name, priceCents, capacity }) {
+    return request('POST', `/api/events/${encodeURIComponent(eventId)}/tiers`, {
+      body: { name, priceCents, capacity },
+    });
+  },
+
+  async publishEvent(eventId) {
+    return request('POST', `/api/events/${encodeURIComponent(eventId)}/publish`);
+  },
+
+  async unpublishEvent(eventId) {
+    return request('POST', `/api/events/${encodeURIComponent(eventId)}/unpublish`);
+  },
+
+  // --- bookings -------------------------------------------------------
+  async createBooking({ tierId, quantity }) {
+    return request('POST', '/api/bookings', { body: { tierId, quantity } });
+  },
+
+  async listMyBookings() {
+    const { bookings } = await request('GET', '/api/bookings');
+    return bookings;
+  },
+
+  async getBooking(reference) {
+    return request('GET', `/api/bookings/${encodeURIComponent(reference)}`);
+  },
+
+  async pay(reference, { cardNumber }) {
+    return request('POST', `/api/bookings/${encodeURIComponent(reference)}/pay`, {
+      body: { cardNumber },
+    });
+  },
+
   async cancel(reference) {
-    const hold = holds.get(reference);
-    if (!hold) throw apiError('NOT_FOUND', 'Booking not found');
-    if (hold.booking.status !== 'pending') {
-      throw apiError('INVALID_STATE', 'Only unpaid bookings can be cancelled');
-    }
-
-    const { event, tier } = findTier(hold.booking.tierId);
-    tier.sold -= hold.booking.quantity;
-    tier.seatsLeft += hold.booking.quantity;
-    event.seatsLeft += hold.booking.quantity;
-
-    hold.booking.status = 'cancelled';
-    holds.delete(reference);
-    return { reference, status: 'cancelled' };
+    return request('POST', `/api/bookings/${encodeURIComponent(reference)}/cancel`);
   },
-
-  // The hold deadline for the checkout countdown.
-  holdDeadline(reference) {
-    return holds.get(reference)?.deadline ?? null;
-  },
-
-  HOLD_MINUTES,
 };
 
-export { DECLINE_CARD };
+// The number that declines with the mock gateway. Kept for the hint text.
+export const DECLINE_CARD = '4000000000000002';

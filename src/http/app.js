@@ -124,6 +124,14 @@ const STATUS_BY_CODE = {
   VALIDATION: 400,
   BAD_JSON: 400,
   BAD_REQUEST: 400,
+  // Not signed in, or the token is missing, edited or expired. 401 always means
+  // "prove who you are again", so a client can act on it.
+  UNAUTHENTICATED: 401,
+  // Signed in, but not allowed. 403 means "I know who you are; the answer is no".
+  // Conflating these with 400 hides a real bug behind a validation error.
+  FORBIDDEN: 403,
+  EMAIL_TAKEN: 409,
+  INVALID_CREDENTIALS: 401,
   NOT_FOUND: 404,
   SOLD_OUT: 409,
   INVALID_STATE: 409,

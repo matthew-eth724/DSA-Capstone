@@ -165,8 +165,16 @@ async function run(cdp) {
     prices.join(' | '));
 
   // 5. Sold-out tier is marked and unbookable
-  await cdp.send('Page.navigate', { url: `${BASE}/event.html?id=evt_abuja_jazz` });
-  await waitFor(cdp, 'document.querySelectorAll(".tier").length > 0', { label: 'tiers' });
+  // Found by title, not by a hardcoded id: the data now comes from the database.
+  const jazzHref = await cdp.eval(`(async () => {
+    const res = await fetch('/api/events?q=Jazz');
+    const { events } = await res.json();
+    return events[0] ? '/event.html?id=' + encodeURIComponent(events[0].id) : null;
+  })()`);
+  check('the jazz event is reachable', Boolean(jazzHref), jazzHref ?? 'not found');
+  if (jazzHref) {
+    await cdp.send('Page.navigate', { url: `${BASE}${jazzHref}` });
+    await waitFor(cdp, 'document.querySelectorAll(".tier").length > 0', { label: 'tiers' });
 
   const soldOutMarked = await cdp.eval(`(() => {
     const row = [...document.querySelectorAll('.tier')].find(r => r.textContent.includes('VIP'));
@@ -180,10 +188,18 @@ async function run(cdp) {
     return Boolean(radio && radio.disabled);
   })()`);
   check('sold-out tier radio is disabled (cannot be booked)', soldOutDisabled);
+  }
 
   // 6. Quantity ceiling respects seats left
-  await cdp.send('Page.navigate', { url: `${BASE}/event.html?id=evt_lagos_tech` });
-  await waitFor(cdp, 'document.querySelectorAll(".tier").length > 0', { label: 'lagos tiers' });
+  const meetupHref = await cdp.eval(`(async () => {
+    const res = await fetch('/api/events?q=Meetup');
+    const { events } = await res.json();
+    return events[0] ? '/event.html?id=' + encodeURIComponent(events[0].id) : null;
+  })()`);
+  check('the meetup event is reachable', Boolean(meetupHref), meetupHref ?? 'not found');
+  if (meetupHref) {
+    await cdp.send('Page.navigate', { url: `${BASE}${meetupHref}` });
+    await waitFor(cdp, 'document.querySelectorAll(".tier").length > 0', { label: 'meetup tiers' });
 
   const oneSeatMax = await cdp.eval(`(() => {
     const row = [...document.querySelectorAll('.tier')].find(r => r.textContent.includes('Student'));
@@ -196,6 +212,26 @@ async function run(cdp) {
   check('quantity capped by seats left (1 left -> max 1)', studentMax === 1, `options: ${studentMax}`);
 
   // 7. Booking shows a countdown
+  // From Build 7 a booking needs a signed-in attendee, so sign up first.
+  await cdp.eval(`(async () => {
+    const res = await fetch('/api/auth/signup', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        email: 'ui-check-' + Date.now() + '@example.test',
+        password: 'correct horse battery',
+        role: 'attendee',
+      }),
+    });
+    const body = await res.json();
+    localStorage.setItem('ticketing.token', body.token);
+    localStorage.setItem('ticketing.user', JSON.stringify(body.user));
+
+    const eventId = new URLSearchParams(window.location.search).get('id');
+    window.location.href = '/event.html?id=' + encodeURIComponent(eventId);
+  })()`);
+  // The reload drops the checkout, so re-open it on the fresh page.
+  await waitFor(cdp, 'document.querySelectorAll(".tier").length > 0', { label: 'tiers after sign-in' });
   const countdownText = await cdp.eval(`(async () => {
     const row = [...document.querySelectorAll('.tier')].find(r => r.textContent.includes('General'));
     row.querySelector('input[type=radio]').click();
@@ -207,6 +243,7 @@ async function run(cdp) {
   })()`);
   check('checkout opens with a countdown', countdownText.visible && /^\d+:\d\d$/.test(countdownText.text ?? ''),
     `countdown: ${countdownText.text}`);
+  }
 
   // 8. Declined card shows an error and allows a retry
   const declined = await cdp.eval(`(async () => {

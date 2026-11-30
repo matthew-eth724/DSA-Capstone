@@ -57,9 +57,11 @@ changed. One entry minimum per build.
 ## Build 7 — Login, roles and a connected app
 
 ### Prompt 1:
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
+- **What I asked:** I asked the agent to add signup and login with hashed passwords and signed tokens, three roles, guards that check who owns a booking or an event, swap the fake data file for one that talks to the real server, add login, my tickets and organizer pages, and write tests for signup, login, a bad token, an expired token, a wrong role and one attendee reading another's booking.
+- **What came back:** All of it, and 160 tests plus 17 browser checks that walk the whole story: an organizer signs up, publishes an event, an attendee signs up, books and pays.
+- **What was wrong (or "nothing"):** Four things, and the second is the one worth remembering. First, logging in failed for everyone: the agent passed the stored user straight into the password check, but the function expects a salt and a hash under different names, so it compared against nothing and said "incorrect password" every time. Every test still passed, because the test for "wrong password and unknown email look the same" was happy that both failed. Second, two errors had no status code, so a missing token and a too-short password came back as server errors instead of 401 and 400; I found the missing token one when a test expected 401 and got 500. Third, I checked the code by breaking it on purpose seven ways, and one break survived: trusting the `alg` field in the token header. My test for that sent an empty signature, which failed for a different reason, so it never tested the check. Only when I called the token verifier directly, with a correctly signed token whose header says "no signature needed", did the test catch it. Fourth, the pages stopped working once they used the real server: the browse page showed nothing because the database was empty, and the sold-out and one-seat tiers the checks relied on only existed in the old fake data, so I put them into the seed script.
+
+**Known gap for Build 8.** An unpaid booking never actually expires; the countdown on the checkout screen is a timer in the page, not a promise from the server. The page says so rather than pretending.
 
 ## Build 8 — Refunds, waitlist, expiry, real test suite
 

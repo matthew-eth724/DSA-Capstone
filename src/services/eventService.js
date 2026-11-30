@@ -119,6 +119,21 @@ export function createEventService({ repository }) {
       return toSummary(event, tiers);
     },
 
+    // The stored event, not a summary. Ownership checks need organizerId, and a
+    // summary is for display only.
+    async getRawEvent(eventId) {
+      const event = await repository.getEvent(eventId);
+      if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
+      return event;
+    },
+
+    // An organizer's own events, drafts included.
+    async listForOrganizer(organizerId) {
+      const events = await repository.listEvents();
+      const mine = events.filter((event) => event.organizerId === organizerId);
+      return summarise(mine, repository);
+    },
+
     // Search, filter and sort are the domain's job. This only fetches, then
     // hands off — no rule is re-implemented here.
     async search(criteria, sortBy) {

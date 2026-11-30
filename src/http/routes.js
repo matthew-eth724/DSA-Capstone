@@ -1,25 +1,16 @@
 // API routes. This layer parses, delegates and picks a status.
 //
-// It contains no business rules: every decision belongs to a service, and every
-// rule inside a service belongs to the domain. If you find a rule here, it is
-// in the wrong place.
+// No business rules live here. Also no role rules that are not a single call to
+// a guard: if you have to think about who may do what while reading a handler,
+// the check belongs in the service or in guards.js.
 
 import { DomainError } from '../domain/errors.js';
 import { get, post } from '../http/router.js';
-import { sendJson, sendError, statusForCode } from '../http/app.js';
+import { sendJson } from '../http/app.js';
+import { assertEventOwner } from '../http/guards.js';
 
-// Until Build 7 signs people in, the caller says who they are. It is not
-// authentication and it is not trusted: Build 7 replaces it with a token.
-function callerId(req) {
-  const value = req.headers['x-user-id'];
-  if (typeof value !== 'string' || value.trim() === '') {
-    throw new DomainError('VALIDATION', 'x-user-id header is required');
-  }
-  return value.trim();
-}
-
-// Query strings arrive as text. Parsing them into numbers happens here, because
-// "what does ?maxPriceCents=abc mean" is a transport question, not a business one.
+// Query strings arrive as text. Parsing them is a transport concern, so it
+// happens here; what a filter means stays in the domain.
 function parseQuery(query) {
   const criteria = {};
   if (query.q !== undefined) criteria.q = query.q;
@@ -30,8 +21,6 @@ function parseQuery(query) {
     criteria.onlyAvailable = query.onlyAvailable === 'true' || query.onlyAvailable === '1';
   }
   if (query.maxPriceCents !== undefined) {
-    // Reject non-numeric text here rather than letting Number() turn 'abc'
-    // into NaN and produce a confusing error from deeper in the stack.
     const raw = String(query.maxPriceCents).trim();
     if (!/^\d+$/.test(raw)) {
       throw new DomainError('VALIDATION', 'maxPriceCents must be a whole number');
@@ -39,82 +28,101 @@ function parseQuery(query) {
     criteria.maxPriceCents = Number(raw);
   }
 
-  const sortBy = query.sortBy ?? 'date';
-  return { criteria, sortBy };
+  return { criteria, sortBy: query.sortBy ?? 'date' };
 }
 
-function wrap(handler) {
-  // The app already turns a thrown DomainError into a response, so this only
-  // exists to make each route read as one expression.
-  return async (req, res) => handler(req, res);
-}
-
-export function registerApiRoutes({ eventService, bookingService }) {
+export function registerApiRoutes({ eventService, bookingService, guards }) {
   return (router) => {
     // --- events ---------------------------------------------------------
-    post(router, '/api/events', wrap(async (req, res) => {
-      const userId = callerId(req);
+    // Only an organizer may create an event. An attendee's token is valid, but
+    // the role is wrong, so this is FORBIDDEN, not UNAUTHENTICATED.
+    post(router, '/api/events', async (req, res) => {
+      const claims = guards.requireRole(req, 'organizer');
       const event = await eventService.createEvent({
         ...req.body,
-        organizerId: userId,
+        organizerId: claims.sub,
       });
       sendJson(res, 201, event);
-    }));
+    });
 
-    post(router, '/api/events/:id/tiers', wrap(async (req, res) => {
-      callerId(req);
+    post(router, '/api/events/:id/tiers', async (req, res) => {
+      const claims = guards.requireRole(req, 'organizer');
+      const event = await eventService.getRawEvent(req.params.id);
+      assertEventOwner(claims, event);
       const tier = await eventService.addTier(req.params.id, req.body ?? {});
       sendJson(res, 201, tier);
-    }));
+    });
 
-    post(router, '/api/events/:id/publish', wrap(async (req, res) => {
-      callerId(req);
-      const event = await eventService.publish(req.params.id);
-      sendJson(res, 200, event);
-    }));
+    post(router, '/api/events/:id/publish', async (req, res) => {
+      const claims = guards.requireRole(req, 'organizer');
+      const event = await eventService.getRawEvent(req.params.id);
+      assertEventOwner(claims, event);
+      sendJson(res, 200, await eventService.publish(req.params.id));
+    });
 
-    post(router, '/api/events/:id/unpublish', wrap(async (req, res) => {
-      callerId(req);
-      const event = await eventService.unpublish(req.params.id);
-      sendJson(res, 200, event);
-    }));
+    post(router, '/api/events/:id/unpublish', async (req, res) => {
+      const claims = guards.requireRole(req, 'organizer');
+      const event = await eventService.getRawEvent(req.params.id);
+      assertEventOwner(claims, event);
+      sendJson(res, 200, await eventService.unpublish(req.params.id));
+    });
 
-    get(router, '/api/events', wrap(async (req, res) => {
+    // The public list: no token needed, drafts excluded.
+    get(router, '/api/events', async (req, res) => {
       const { criteria, sortBy } = parseQuery(req.query ?? {});
       const events = await eventService.search(criteria, sortBy);
       sendJson(res, 200, { events });
-    }));
+    });
 
-    get(router, '/api/events/:id', wrap(async (req, res) => {
+    // An organizer sees their own drafts in their own list. Any other caller
+    // gets the public view, so a draft never leaks.
+    get(router, '/api/events/mine', async (req, res) => {
+      const claims = guards.requireRole(req, 'organizer');
+      const events = await eventService.listForOrganizer(claims.sub);
+      sendJson(res, 200, { events });
+    });
+
+    get(router, '/api/events/:id', async (req, res) => {
       const event = await eventService.getEvent(req.params.id);
+      const claims = guards.optionalUser(req);
+      // A draft is visible to its owner and to nobody else.
+      if (event.status !== 'published' && event.organizerId !== claims?.sub) {
+        throw new DomainError('NOT_FOUND', 'Event not found');
+      }
       sendJson(res, 200, event);
-    }));
+    });
 
     // --- bookings -------------------------------------------------------
-    post(router, '/api/bookings', wrap(async (req, res) => {
-      const userId = callerId(req);
+    post(router, '/api/bookings', async (req, res) => {
+      const claims = guards.requireUser(req);
       const booking = await bookingService.book({
         tierId: req.body?.tierId,
         quantity: req.body?.quantity,
-        userId,
+        userId: claims.sub,
       });
       sendJson(res, 201, booking);
-    }));
+    });
 
-    get(router, '/api/bookings/:reference', wrap(async (req, res) => {
-      const userId = callerId(req);
+    // Only your own bookings. Someone else's is NOT_FOUND, not FORBIDDEN.
+    get(router, '/api/bookings', async (req, res) => {
+      const claims = guards.requireUser(req);
+      const bookings = await bookingService.listForUser(claims.sub);
+      sendJson(res, 200, { bookings });
+    });
+
+    get(router, '/api/bookings/:reference', async (req, res) => {
+      const claims = guards.requireUser(req);
       const booking = await bookingService.getBooking(req.params.reference);
-      // A booking belongs to one person. Anyone else is told it does not exist.
-      if (booking.userId !== userId) {
+      if (booking.userId !== claims.sub) {
         throw new DomainError('NOT_FOUND', 'Booking not found');
       }
       sendJson(res, 200, booking);
-    }));
+    });
 
-    post(router, '/api/bookings/:reference/pay', wrap(async (req, res) => {
-      const userId = callerId(req);
+    post(router, '/api/bookings/:reference/pay', async (req, res) => {
+      const claims = guards.requireUser(req);
       const booking = await bookingService.pay(req.params.reference, {
-        userId,
+        userId: claims.sub,
         cardNumber: req.body?.cardNumber,
       });
       sendJson(res, 200, {
@@ -122,19 +130,14 @@ export function registerApiRoutes({ eventService, bookingService }) {
         status: booking.status,
         amountCents: booking.amountCents,
       });
-    }));
+    });
 
-    post(router, '/api/bookings/:reference/cancel', wrap(async (req, res) => {
-      const userId = callerId(req);
-      const booking = await bookingService.cancel(req.params.reference, { userId });
-      sendJson(res, 200, {
-        reference: booking.reference,
-        status: booking.status,
-      });
-    }));
+    post(router, '/api/bookings/:reference/cancel', async (req, res) => {
+      const claims = guards.requireUser(req);
+      const booking = await bookingService.cancel(req.params.reference, { userId: claims.sub });
+      sendJson(res, 200, { reference: booking.reference, status: booking.status });
+    });
 
     return router;
   };
 }
-
-export { sendError, statusForCode };

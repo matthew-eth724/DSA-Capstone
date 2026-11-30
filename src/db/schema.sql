@@ -7,10 +7,16 @@
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS users (
-  id    TEXT PRIMARY KEY,
-  name  TEXT,
-  email TEXT,
-  role  TEXT
+  id            TEXT PRIMARY KEY,
+  name          TEXT,
+  -- Unique, so a second signup with the same address is refused by the database
+  -- and not just by a check in application code that could be raced.
+  email         TEXT UNIQUE COLLATE NOCASE,
+  role          TEXT CHECK (role IS NULL OR role IN ('attendee', 'organizer', 'staff')),
+  -- Only ever a salt and a scrypt hash. Never a password.
+  password_salt TEXT,
+  password_hash TEXT,
+  created_at    TEXT
 );
 
 CREATE TABLE IF NOT EXISTS events (

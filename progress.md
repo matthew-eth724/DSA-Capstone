@@ -10,43 +10,43 @@
 
 ### What's Done
 
-- [x] Build 5 committed on `build-5` (pending push)
-- [x] `docs/build-6.md` restored from the `pre-cleanup` tag
-- [x] `public/js/ui.js` — `el()`, `clear()`, `formatMoney()` (one place for prices),
-      `formatDateTime()`, `startCountdown()`
-- [x] `public/js/mockData.js` — 4 published events, one fully sold out, one
-      with a sold-out VIP tier, one free
-- [x] `public/js/api.js` — the only data access; pages never call `fetch`
-- [x] `public/js/pages/home.js` — search, city, max price, sort
-- [x] `public/js/pages/event.js` — tiers, quantity picker, checkout, countdown
-- [x] `public/index.html`, `public/event.html`, `public/css/styles.css`
-- [x] `scripts/browser-check.js` + `scripts/check-ui.js` — real Chrome via CDP,
-      `npm run check:ui`, 12 checks
-- [x] `init.sh` now runs the browser checks when Chrome is present
-- [x] AI-log entry for Build 6
+- [x] Build 6 committed on `build-6` (pending push)
+- [x] `docs/build-7.md` restored from the `pre-cleanup` tag
+- [x] `src/lib/password.js` — scrypt, random salt per password, constant-time compare
+- [x] `src/lib/token.js` — HS256, refuses any alg but HS256, expiry, bearer parsing
+- [x] `src/services/authService.js` — signup, login, me; same error and same timing
+      for a wrong password and an unknown email
+- [x] `src/http/guards.js` — `requireUser`, `requireRole`, ownership asserts
+- [x] `src/http/authRoutes.js`, `src/http/routes.js` — token replaces `x-user-id`
+- [x] `users` table gained `email UNIQUE COLLATE NOCASE`, `role`, salt and hash
+- [x] Frontend: `session.js`, real-`fetch` `api.js`, `login.html`, `tickets.html`,
+      `organizer.html`, session bar on every page
+- [x] `test/auth.test.js` — 24 tests; `test/api.test.js` migrated to tokens
+- [x] `scripts/browser-check-auth.js` — 17 checks covering the whole Build 7 story
+- [x] `docs/api-examples.md` updated: signup, login, bearer tokens
+- [x] AI-log entry for Build 7
 
 ### What's In Progress
 
-- [ ] Commit Build 6 on `build-6` — waiting for approval
-- [ ] Push and PR for Builds 5 and 6 — waiting for approval
+- [ ] Commit Build 7 on `build-7` — waiting for approval
+- [ ] Push and PRs for Builds 5, 6 and 7 — waiting for approval
 
 ### What's Next
 
 1. Review, say commit
-2. Build 7: restore `docs/build-7.md`, then login, roles and connecting the
-   frontend to the real API (only `public/js/api.js` should need to change)
+2. Build 8: restore `docs/build-8.md`, then refunds, waitlist, expiry
 
 ## Blockers / Risks
 
-- [ ] **`build-5` is committed but not pushed.** `main` is still at `5973b0d`.
-- [ ] `docs/build-7.md` .. `build-9.md` still absent; restore each when its build starts
+- [ ] **`build-5`, `build-6` and `build-7` are local only.** `main` is still at `5973b0d`.
+- [ ] `docs/build-8.md` and `build-9.md` still absent; restore each when its build starts
 - [ ] The `pre-cleanup` tag is the only copy of the later course material
 - [ ] `capstone.md` is still untracked locally
-- [ ] A program called `prizedd` on this machine listens on many ports (4160, 4780
-      among them). The browser check now asks the OS for a free port instead of
-      assuming one.
-- [ ] The UI check needs Chrome or Chromium on `PATH`; `init.sh` skips it with a
-      message when there is none, so CI without a browser will not fail.
+- [ ] `TOKEN_SECRET` is optional in development: without it the server warns and
+      generates a temporary secret, so every restart signs everyone out. A real
+      deployment must set it.
+- [ ] The checkout countdown is a page timer, not a server hold. Unpaid bookings do
+      not expire until Build 8.
 
 ## Decisions Made
 
@@ -72,37 +72,37 @@
 
 ## Evidence of Completion
 
+Build 7:
+
+- [x] `npm test` -> `tests 160 / pass 160 / fail 0`
+- [x] `npm run check:auth` -> **17/17** in headless Chrome: organizer signs up,
+      creates an event, adds a tier, publishes, event appears publicly; attendee
+      signs up, books, sees a countdown, declined card errors and retries, pays;
+      "My tickets" shows only their booking; a second attendee sees none; an
+      attendee is told the organizer page is not for them
+- [x] `npm run check:ui` -> **14/14** (Build 6 checks migrated to real data)
+- [x] `./init.sh` exit 0 (syntax, 160 tests, 14 + 17 browser checks, demo)
+- [x] Every call in `docs/api-examples.md` re-verified with curl after the token
+      change: signup, login, me, create, tier, publish, search, book, decline
+      (402), pay (200), read own booking (200), stranger reads it (404), no token (401)
+- [x] Mutation checks, 7 deliberate breaks, all caught:
+      alg check removed, expiry check removed, signature check removed,
+      attendee may create events, any organizer may edit any event,
+      different messages for wrong password vs unknown email, fixed salt
+- [x] A missing token and a too-short password no longer return 500; all 13
+      DomainError codes have a status mapping
+
 Build 6:
 
-- [x] `npm test` -> `tests 135 / pass 135 / fail 0` (unchanged; the UI is not unit-tested)
-- [x] `npm run check:ui` -> **12/12 checks passed** in headless Chrome over CDP:
-      home lists events, city filter, case-insensitive search, price sort order,
-      sold-out tier marked, sold-out radio disabled, quantity capped by seats left,
-      checkout opens with a 10:00 countdown, declined card shows an error and
-      allows retry, valid card pays, titles render as text not markup
-- [x] `./init.sh` exit 0, now including the browser checks
-- [x] `npm run seed` and SQLite persistence unaffected
+- [x] 14/14 browser checks; committed on `build-6` (not pushed)
 
 Build 5:
 
-- [x] `npm test` 135/135; `npm run oversell` 50 -> 1 success; restart persistence
-      verified; committed on `build-5` (not yet pushed)
+- [x] 135/135; oversell 50 -> 1; committed on `build-5` (not pushed)
 
-Build 4:
+Builds 1-4:
 
-- [x] 128/128; every `api-examples.md` call curl-verified; PR #4 merged
-
-Build 3:
-
-- [x] 102/102; real `/health` verified; PR #3 merged
-
-Build 2:
-
-- [x] 41/41; PR #2 merged
-
-Build 1:
-
-- [x] demo + benchmark verified; PR #1 merged
+- [x] Merged to `main` via PRs #1-#4
 
 ## Notes for Next Session
 

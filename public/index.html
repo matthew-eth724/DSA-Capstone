@@ -10,9 +10,7 @@
 <body>
   <header class="site-header">
     <a class="site-header__brand" href="/">Ticketing</a>
-    <nav aria-label="Main">
-      <a href="/" aria-current="page">Events</a>
-    </nav>
+    <nav aria-label="Main" id="session"></nav>
   </header>
 
   <!-- The page script fills this. No data is ever written into the HTML itself. -->
@@ -26,6 +24,8 @@
 
   <script type="module">
     import { mountHome } from '/js/pages/home.js';
+    import { mountSessionBar } from '/js/session.js';
+    mountSessionBar(document.getElementById('session'));
     mountHome(document.getElementById('app'));
   </script>
 </body>

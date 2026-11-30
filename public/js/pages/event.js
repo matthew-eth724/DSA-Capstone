@@ -6,6 +6,15 @@ import {
 } from '../ui.js';
 
 const MAX_PER_BOOKING = 10;
+// Build 4's server has no concept of a hold yet; unpaid bookings expire in
+// Build 8. Until then the countdown is a client-side prompt, derived from when
+// the booking was made, not a server promise. It says so on screen.
+const HOLD_MINUTES = 10;
+
+function holdDeadlineFor(booking) {
+  const created = Date.parse(booking.createdAt);
+  return Number.isNaN(created) ? Date.now() + HOLD_MINUTES * 60_000 : created + HOLD_MINUTES * 60_000;
+}
 
 function readEventId() {
   return new URLSearchParams(window.location.search).get('id');
@@ -190,7 +199,7 @@ export function mountEvent(root) {
     checkoutRef.textContent = `Booking ${booking.reference} — ${formatMoney(booking.amountCents)}`;
     cardInput.value = '';
 
-    const deadline = api.holdDeadline(booking.reference);
+    const deadline = holdDeadlineFor(booking);
     countdown?.stop();
     if (deadline) {
       countdown = startCountdown(deadline, {
@@ -201,6 +210,7 @@ export function mountEvent(root) {
       });
       checkoutHold.replaceChildren(
         el('span', {}, 'Seats held for '), countdown.element,
+        el('span', { class: 'checkout__note' }, ' (try to pay before this runs out)'),
       );
     }
 

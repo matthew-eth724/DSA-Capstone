@@ -9,9 +9,7 @@
 <body>
   <header class="site-header">
     <a class="site-header__brand" href="/">Ticketing</a>
-    <nav aria-label="Main">
-      <a href="/">Events</a>
-    </nav>
+    <nav aria-label="Main" id="session"></nav>
   </header>
 
   <main id="app" class="site-main">
@@ -24,6 +22,8 @@
 
   <script type="module">
     import { mountEvent } from '/js/pages/event.js';
+    import { mountSessionBar } from '/js/session.js';
+    mountSessionBar(document.getElementById('session'));
     mountEvent(document.getElementById('app'));
   </script>
 </body>

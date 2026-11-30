@@ -2,21 +2,73 @@
 
 Every call in this file works with `curl`. Run them in order on a fresh server.
 
-Until Build 7 signs people in, the caller identifies themselves with an `x-user-id`
-header. It is **not** authentication — anyone can send any value. Build 7 replaces it
-with a token.
+From Build 7 every protected call needs a signed token. Sign up first, then send it
+as `Authorization: Bearer <token>`.
 
 ```bash
 PORT=3000 npm start
 export API=http://127.0.0.1:3000
 ```
 
+## 0. Sign up and keep the tokens
+
+An organizer, to run events:
+
+```bash
+export ORGANIZER=$(curl -s -X POST $API/api/auth/signup \
+  -H 'content-type: application/json' \
+  -d '{"email":"org1@example.test","password":"correct horse battery","role":"organizer"}' \
+  | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).token))')
+```
+
+`201 Created`:
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "expiresAt": 1796160000,
+  "user": { "id": "...", "email": "org1@example.test", "name": null, "role": "organizer" }
+}
+```
+
+And an attendee, to book:
+
+```bash
+export ATTENDEE=$(curl -s -X POST $API/api/auth/signup \
+  -H 'content-type: application/json' \
+  -d '{"email":"ada@example.test","password":"correct horse battery","role":"attendee"}' \
+  | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).token))')
+```
+
+The token is base64, not encryption. Anyone can read its contents; the signature is
+what stops it being edited. Nothing secret is put in it.
+
+```bash
+curl -s $API/api/auth/me -H "authorization: Bearer $ORGANIZER"
+```
+
+## 0b. Log in
+
+```bash
+curl -s -X POST $API/api/auth/login \
+  -H 'content-type: application/json' \
+  -d '{"email":"org1@example.test","password":"correct horse battery"}'
+```
+
+A wrong password and an unknown email give the same answer, so nobody can use this
+endpoint to find out whether an address is registered:
+
+```json
+{ "error": { "code": "INVALID_CREDENTIALS", "message": "Email or password is incorrect" } }
+```
+
+
 ## 1. Create an event
 
 ```bash
 curl -s -X POST $API/api/events \
   -H 'content-type: application/json' \
-  -H 'x-user-id: org-1' \
+  -H "authorization: Bearer $ORGANIZER" \
   -d '{
     "title": "Lagos Tech Meetup",
     "city": "Lagos",
@@ -53,7 +105,7 @@ A draft event with no tiers cannot be published.
 ```bash
 curl -s -X POST $API/api/events/$EVENT/tiers \
   -H 'content-type: application/json' \
-  -H 'x-user-id: org-1' \
+  -H "authorization: Bearer $ORGANIZER" \
   -d '{"name": "General", "priceCents": 500000, "capacity": 3}'
 ```
 
@@ -81,7 +133,7 @@ export TIER=12313374-9538-4d02-a9a0-bdcc45049325     # use your own id
 
 ```bash
 curl -s -X POST $API/api/events/$EVENT/publish \
-  -H 'x-user-id: org-1'
+  -H "authorization: Bearer $ORGANIZER"
 ```
 
 `200 OK` — the same event with `"status": "published"`.
@@ -121,7 +173,7 @@ Only published events appear here.
 ```bash
 curl -s -X POST $API/api/bookings \
   -H 'content-type: application/json' \
-  -H 'x-user-id: ada' \
+  -H "authorization: Bearer $ATTENDEE" \
   -d '{"tierId": "'$TIER'", "quantity": 2}'
 ```
 
@@ -160,7 +212,7 @@ Any card succeeds. A card ending in `0002` is declined, for testing.
 ```bash
 curl -s -X POST $API/api/bookings/$REF/pay \
   -H 'content-type: application/json' \
-  -H 'x-user-id: ada' \
+  -H "authorization: Bearer $ATTENDEE" \
   -d '{"cardNumber": "4242424242424242"}'
 ```
 
@@ -175,7 +227,7 @@ A declined card:
 ```bash
 curl -s -X POST $API/api/bookings/$REF/pay \
   -H 'content-type: application/json' \
-  -H 'x-user-id: ada' \
+  -H "authorization: Bearer $ATTENDEE" \
   -d '{"cardNumber": "4000000000000002"}'
 ```
 
@@ -195,7 +247,7 @@ Paying a booking that is already paid, or one that was cancelled, is refused wit
 Build 4 only cancels `pending` bookings. Refunds arrive in Build 8.
 
 ```bash
-curl -s -X POST $API/api/bookings/$REF/cancel -H 'x-user-id: ada'
+curl -s -X POST $API/api/bookings/$REF/cancel -H "authorization: Bearer $ATTENDEE"
 ```
 
 ```json
@@ -208,7 +260,7 @@ The seats go back. Cancelling a `paid` booking is refused with `INVALID_STATE` a
 ## 8. Read a booking
 
 ```bash
-curl -s $API/api/bookings/$REF -H 'x-user-id: ada'
+curl -s $API/api/bookings/$REF -H "authorization: Bearer $ATTENDEE"
 ```
 
 A booking belongs to one person. Anyone else gets `404 NOT_FOUND`, so a stranger cannot

@@ -42,15 +42,43 @@ async function waitForHealth(base, timeoutMs = 8000) {
 const port = await findFreePort();
 const base = `http://127.0.0.1:${port}`;
 
+// From Build 7 the pages read the real API, so the checks need real data.
+// A throwaway database, in the temp dir, removed afterwards.
+const { mkdtemp, rm } = await import('node:fs/promises');
+const { tmpdir } = await import('node:os');
+const { generateSecret } = await import('../src/lib/token.js');
+
+const dbDir = await mkdtemp(path.join(tmpdir(), 'ticketing-ui-'));
+const dbFile = path.join(dbDir, 'ui.db');
+const secret = generateSecret();
+
 // An in-memory database: the UI check must not touch real data.
 const server = spawn(process.execPath, ['src/server.js'], {
   cwd: path.resolve(HERE, '..'),
-  env: { ...process.env, PORT: String(port), DATABASE_FILE: ':memory:', QUIET: '1' },
+  // A temporary FILE database, not :memory: — the seeder runs in its own process,
+  // so an in-memory database would be empty by the time the server opens it.
+  env: {
+    ...process.env,
+    PORT: String(port),
+    DATABASE_FILE: dbFile,
+    QUIET: '1',
+    TOKEN_SECRET: secret,
+  },
   stdio: 'ignore',
 });
 
 let exitCode = 1;
 try {
+  // Seed first: the browse page needs published events to show.
+  await new Promise((resolve, reject) => {
+    const seeder = spawn(process.execPath, ['scripts/seed.js'], {
+      cwd: path.resolve(HERE, '..'),
+      env: { ...process.env, DATABASE_FILE: dbFile },
+      stdio: 'ignore',
+    });
+    seeder.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`seed failed (${code})`))));
+  });
+
   if (!await waitForHealth(base)) {
     throw new Error(`server did not start on ${base}`);
   }
@@ -68,6 +96,8 @@ try {
 } finally {
   // Kill only the server we started, by pid.
   server.kill('SIGTERM');
+  // Remove the throwaway database.
+  await rm(dbDir, { recursive: true, force: true }).catch(() => {});
 }
 
 process.exit(exitCode);

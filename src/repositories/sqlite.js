@@ -41,6 +41,19 @@ const toTier = (value) => {
   };
 };
 
+const toUser = (value) => {
+  if (!value) return value;
+  return {
+    id: value.id,
+    name: value.name,
+    email: value.email,
+    role: value.role,
+    passwordSalt: value.password_salt,
+    passwordHash: value.password_hash,
+    createdAt: value.created_at,
+  };
+};
+
 const toBooking = (value) => {
   if (!value) return value;
   return {
@@ -68,6 +81,10 @@ export function createSqliteRepository(db) {
     saveEvent: db.prepare(`UPDATE events SET organizer_id = ?, title = ?, city = ?, venue = ?,
                            starts_at = ?, status = ? WHERE id = ?`),
     listEvents: db.prepare('SELECT * FROM events'),
+    findUserByEmail: db.prepare('SELECT * FROM users WHERE email = ?'),
+    findUserById: db.prepare('SELECT * FROM users WHERE id = ?'),
+    insertUser: db.prepare(`INSERT INTO users (id, name, email, role, password_salt, password_hash, created_at)
+                             VALUES (?, ?, ?, ?, ?, ?, ?)`),
     listTierIdsForEvent: db.prepare('SELECT id FROM ticket_tiers WHERE event_id = ?'),
 
     insertTier: db.prepare(`INSERT INTO ticket_tiers (id, event_id, name, price_cents, capacity, sold)
@@ -98,6 +115,23 @@ export function createSqliteRepository(db) {
   };
 
   return {
+    // --- users ----------------------------------------------------------
+    async findUserByEmail(email) {
+      return toUser(statements.findUserByEmail.get(email));
+    },
+
+    async findUserById(userId) {
+      return toUser(statements.findUserById.get(userId));
+    },
+
+    async insertUser(user) {
+      statements.insertUser.run(
+        user.id, user.name ?? null, user.email, user.role,
+        user.passwordSalt, user.passwordHash, user.createdAt,
+      );
+      return this.findUserById(user.id);
+    },
+
     // --- events ---------------------------------------------------------
     async insertEvent(event) {
       statements.insertEvent.run(

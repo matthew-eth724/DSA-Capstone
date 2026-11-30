@@ -16,6 +16,8 @@ export function createMemoryRepository() {
   const bookings = new Map(); // bookingId -> booking
   const bookingsByReference = new Map(); // reference -> booking
   const waitlistByTier = new Map(); // tierId -> [{ userId, quantity, joinedAt }]
+  const users = new Map(); // userId -> user
+  const usersByEmail = new Map(); // lowercased email -> user
 
   // Copies on the way in and out. Without this, a caller could hold a reference
   // and mutate stored state behind the repository's back, which would make the
@@ -23,6 +25,26 @@ export function createMemoryRepository() {
   const clone = (value) => (value === null || value === undefined ? value : structuredClone(value));
 
   return {
+    // --- users ----------------------------------------------------------
+    async findUserByEmail(email) {
+      return clone(usersByEmail.get(String(email).toLowerCase()));
+    },
+
+    async findUserById(userId) {
+      return clone(users.get(userId));
+    },
+
+    async insertUser(user) {
+      if (usersByEmail.has(user.email.toLowerCase())) {
+        // Match SQLite's UNIQUE error text, so callers handle one shape.
+        const error = new Error("UNIQUE constraint failed: users.email");
+        throw error;
+      }
+      users.set(user.id, clone(user));
+      usersByEmail.set(user.email.toLowerCase(), clone(user));
+      return clone(user);
+    },
+
     // --- events ---------------------------------------------------------
     async insertEvent(event) {
       events.set(event.id, clone(event));
@@ -134,6 +156,8 @@ export function createMemoryRepository() {
 
     // Testing helper: a way to start from nothing.
     async reset() {
+      users.clear();
+      usersByEmail.clear();
       events.clear();
       tiers.clear();
       bookings.clear();
