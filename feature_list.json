@@ -1,0 +1,79 @@
+{
+  "project": "das-2026-capstone-ticketing",
+  "activeBuild": 1,
+  "notes": "One feature in-progress at a time. Feature ids map to the nine builds in capstone.md. Update status and evidence as work lands.",
+  "features": [
+    {
+      "id": "build-1",
+      "name": "Domain core in the terminal",
+      "description": "Events, ticket tiers, bookings with a capacity rule, a first-in-first-out waitlist, and fast lookup by reference. Runs via npm run demo and npm run benchmark.",
+      "dependencies": [],
+      "status": "in-progress",
+      "evidence": ""
+    },
+    {
+      "id": "build-2",
+      "name": "Search, sorting and the first tests",
+      "description": "Search, filter and sort events with a hand-written merge sort; backlog written as user stories; first automated tests with node:test over pure functions.",
+      "dependencies": ["build-1"],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "build-3",
+      "name": "Architecture, state machine and server skeleton",
+      "description": "A layered design document, the booking life cycle as an explicit state machine, and a web server exposing /health plus static files.",
+      "dependencies": ["build-2"],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "build-4",
+      "name": "A working REST API (in memory)",
+      "description": "Create, publish, search, book, pay (mock) and cancel through a REST API backed by repositories and in-memory storage.",
+      "dependencies": ["build-3"],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "build-5",
+      "name": "SQLite and the overselling fix",
+      "description": "Move data into SQLite with parameterised queries and constraints; reproduce the last-ticket race, then fix it atomically so exactly one concurrent buyer wins.",
+      "dependencies": ["build-4"],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "build-6",
+      "name": "Frontend on mock data",
+      "description": "Browse, filter, view an event, choose tickets and check out with a countdown and mock card payment, built with plain DOM, form ES modules and accessibility basics.",
+      "dependencies": ["build-4"],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "build-7",
+      "name": "Login, roles and a connected app",
+      "description": "Signup and login, three roles with private data scoping, and the website talking to the real API over fetch with password hashing and tokens.",
+      "dependencies": ["build-5", "build-6"],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "build-8",
+      "name": "Refunds, waitlist, expiry and a real test suite",
+      "description": "A refund policy by time-to-event, cancelling that releases seats exactly once, waitlist offers with a time limit, unpaid bookings that expire on a schedule, and tests driven by a controllable clock.",
+      "dependencies": ["build-7"],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "build-9",
+      "name": "QR check-in, CI and security",
+      "description": "Signed QR tickets, staff check-in scoped to assigned events, forged and repeated scans rejected, security headers, rate limiting, and tests running on every push.",
+      "dependencies": ["build-8"],
+      "status": "not-started",
+      "evidence": ""
+    }
+  ]
+}
