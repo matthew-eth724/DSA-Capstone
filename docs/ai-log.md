@@ -20,9 +20,9 @@ changed. One entry minimum per build.
 ## Build 3 — Architecture, state machine and server skeleton
 
 ### Prompt 1:
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
+- **What I asked:** I asked the agent to write the architecture diagrams, the booking state machine, a small router and a web server built on node's own http module. I asked for `/health`, a JSON 404, a JSON 400 on bad JSON, one error shape everywhere, static files that cannot escape their folder, a start script and tests.
+- **What came back:** All of it. Three Mermaid diagrams, the five booking states with their allowed moves, the router, the server, and 99 passing tests.
+- **What was wrong (or "nothing"):** The tests passed but three of them were not testing what they claimed. I broke the code on purpose five times to check the tests were awake: two breaks were caught, three were not. The server could have leaked a stack trace to the browser and every test still passed, because my "no stack trace" test only asked for a page that does not exist, which never reaches the error handling. It also would not have noticed a folder next to `public` being readable, and it did not test the check that blocks odd file paths at all, because a browser tidies those up before sending them. I had the agent pull the path check into its own function so it could be tested directly, and added the missing tests. After that all five breaks were caught.
 
 ## Build 4 — A working REST API (in memory)
 

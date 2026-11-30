@@ -4,30 +4,32 @@
 
 **Last Updated:** 2026-02-14
 **Active Feature:** build-3 — Architecture, state machine and server skeleton
-**Branch:** `build-3` (next; `main` @ `43b362b`)
+**Branch:** `build-3` (from `main` @ `8759f7d`)
 
 ## Status
 
 ### What's Done
 
-- [x] Build 1 merged to `main` (PR #1)
-- [x] `docs/build-2.md` restored from the `pre-cleanup` tag
-- [x] S04 acceptance criteria written (the brief requires these come from the student)
-- [x] `src/domain/sorting.js` — hand-written stable merge sort, no `Array.sort`
-- [x] `src/domain/inventory.js` — `publishEvent`, `unpublishEvent`, `listEventSummaries`
-- [x] `src/domain/eventSearch.js` — `filterEvents`, `sortEvents`, `searchEvents`
-- [x] 41 tests in `test/{sorting,eventSearch,inventory}.test.js`
-- [x] `npm test` script added to `package.json`
-- [x] AI-log entries for Build 2
+- [x] Build 2 merged to `main` (PR #2)
+- [x] `docs/build-3.md` restored from the `pre-cleanup` tag
+- [x] `docs/architecture.md` — layers, data model, booking life cycle (3 Mermaid diagrams)
+- [x] `src/domain/bookingStateMachine.js` — 5 states, allowed moves as data,
+      `canTransition`, `assertTransition`, and a generated Mermaid diagram
+- [x] `src/http/router.js` — method + path with `:params`, 405 vs 404 distinction
+- [x] `src/http/app.js` — `/health`, JSON 404/400, one error shape, static serving
+      with containment, no stack traces, single code-to-status map
+- [x] `src/config.js`, `src/server.js`, `npm start`
+- [x] 102 tests across state machine, router, HTTP app and config
+- [x] AI-log entry for Build 3
 
 ### What's In Progress
 
-- [ ] Opening the `build-2` PR and merging it
+- [ ] Opening the `build-3` PR and merging it
 
 ### What's Next
 
-1. Commit, push `build-2`, open PR into `main`, merge
-2. Build 3: restore `docs/build-3.md`, then architecture, state machine, server skeleton
+1. Commit, push `build-3`, open PR into `main`, merge
+2. Build 4: restore `docs/build-4.md`, then the in-memory REST API
 
 ## Blockers / Risks
 
@@ -62,21 +64,25 @@
 
 ## Evidence of Completion
 
+Build 3:
+
+- [x] `npm test` -> `tests 102 / pass 102 / fail 0`
+- [x] `./init.sh` exit 0
+- [x] Real server: `PORT=4125 npm start` then `curl /health` -> `{"status":"ok"}`
+- [x] `curl /` -> 200 text/html; `curl /api/nope` -> `{"error":{"code":"NOT_FOUND",...}}`
+- [x] `npm run demo` unaffected (no regression)
+- [x] Mutation checks, after closing three gaps the first pass missed:
+      dropped containment check (caught), plain `startsWith` (now caught),
+      stack-trace leak (now caught), `cancelled -> paid` allowed (caught),
+      NUL-byte check removed (now caught)
+
 Build 2:
 
-- [x] `npm test` → `tests 41 / pass 41 / fail 0` (3 files: sorting, eventSearch, inventory)
-- [x] `./init.sh` exits 0 (Node gate, `node --check` on every file, tests, demo)
-- [x] `npm run demo` still reproduces the Build 1 story (no regression)
-- [x] `grep -rn "\.sort(" src/domain/` → no matches
-- [x] Mutation checks — all five deliberate breaks were caught by the suite:
-      unstable merge (2 failures), input mutation (1), `to` not covering the day (2),
-      no title tie-break (2), publishing with no tiers (1)
+- [x] `npm test` 41/41; `./init.sh` exit 0; 5 mutation checks caught; PR #2 merged
 
 Build 1:
 
-- [x] `npm run demo` full expected sequence; `npm run benchmark` Map vs Array.find
-- [x] `./init.sh` exit 0; harness validator 100/100
-- [x] PR #1 merged
+- [x] `npm run demo` + benchmark verified; PR #1 merged
 
 ## Notes for Next Session
 
