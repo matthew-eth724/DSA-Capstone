@@ -10,40 +10,43 @@
 
 ### What's Done
 
-- [x] Build 4 merged to `main` (PR #4)
-- [x] `docs/build-5.md` restored from the `pre-cleanup` tag
-- [x] `src/db/schema.sql` — users, events, ticket_tiers, bookings, waitlist_entries,
-      with PRIMARY KEY, FOREIGN KEY, UNIQUE, CHECK (`sold >= 0 AND sold <= capacity`)
-- [x] `src/db/connection.js` — `node:sqlite`, `PRAGMA foreign_keys = ON` per
-      connection, WAL for file databases, `inTransaction` helper
-- [x] `src/repositories/sqlite.js` — same methods as `memory.js`, placeholders only,
-      with `reserveSeats`/`releaseSeats`
-- [x] `src/repositories/memory.js` — gained the same atomic reserve/release
-- [x] `scripts/seed.js` — idempotent, `npm run seed`
-- [x] `scripts/oversell-demo.js` — 50 buyers at 1 seat, shows before and after
-- [x] `test/oversell.test.js` — 7 tests including the "fails without the fix" proof
-- [x] 135 tests total
-- [x] AI-log entries for Build 5 (two prompts)
+- [x] Build 5 committed on `build-5` (pending push)
+- [x] `docs/build-6.md` restored from the `pre-cleanup` tag
+- [x] `public/js/ui.js` — `el()`, `clear()`, `formatMoney()` (one place for prices),
+      `formatDateTime()`, `startCountdown()`
+- [x] `public/js/mockData.js` — 4 published events, one fully sold out, one
+      with a sold-out VIP tier, one free
+- [x] `public/js/api.js` — the only data access; pages never call `fetch`
+- [x] `public/js/pages/home.js` — search, city, max price, sort
+- [x] `public/js/pages/event.js` — tiers, quantity picker, checkout, countdown
+- [x] `public/index.html`, `public/event.html`, `public/css/styles.css`
+- [x] `scripts/browser-check.js` + `scripts/check-ui.js` — real Chrome via CDP,
+      `npm run check:ui`, 12 checks
+- [x] `init.sh` now runs the browser checks when Chrome is present
+- [x] AI-log entry for Build 6
 
 ### What's In Progress
 
-- [ ] Commit on `build-5` — waiting for approval
-- [ ] PR into `main` — waiting for approval
+- [ ] Commit Build 6 on `build-6` — waiting for approval
+- [ ] Push and PR for Builds 5 and 6 — waiting for approval
 
 ### What's Next
 
-1. Review and say whether to commit
-2. Build 6: restore `docs/build-6.md`, then the frontend on mock data
+1. Review, say commit
+2. Build 7: restore `docs/build-7.md`, then login, roles and connecting the
+   frontend to the real API (only `public/js/api.js` should need to change)
 
 ## Blockers / Risks
 
-- [x] RESOLVED: the oversell bug found in Build 4 (present at service level,
-      invisible over HTTP) is now reproduced deliberately and fixed atomically
-- [ ] `docs/build-6.md` .. `build-9.md` still absent; restore each when its build starts
+- [ ] **`build-5` is committed but not pushed.** `main` is still at `5973b0d`.
+- [ ] `docs/build-7.md` .. `build-9.md` still absent; restore each when its build starts
 - [ ] The `pre-cleanup` tag is the only copy of the later course material
 - [ ] `capstone.md` is still untracked locally
-- [ ] `data/ticketing.db` is gitignored; a fresh clone needs `npm run seed` before
-      `npm start` shows any events
+- [ ] A program called `prizedd` on this machine listens on many ports (4160, 4780
+      among them). The browser check now asks the OS for a free port instead of
+      assuming one.
+- [ ] The UI check needs Chrome or Chromium on `PATH`; `init.sh` skips it with a
+      message when there is none, so CI without a browser will not fail.
 
 ## Decisions Made
 
@@ -69,33 +72,33 @@
 
 ## Evidence of Completion
 
+Build 6:
+
+- [x] `npm test` -> `tests 135 / pass 135 / fail 0` (unchanged; the UI is not unit-tested)
+- [x] `npm run check:ui` -> **12/12 checks passed** in headless Chrome over CDP:
+      home lists events, city filter, case-insensitive search, price sort order,
+      sold-out tier marked, sold-out radio disabled, quantity capped by seats left,
+      checkout opens with a 10:00 countdown, declined card shows an error and
+      allows retry, valid card pays, titles render as text not markup
+- [x] `./init.sh` exit 0, now including the browser checks
+- [x] `npm run seed` and SQLite persistence unaffected
+
 Build 5:
 
-- [x] `npm test` -> `tests 135 / pass 135 / fail 0`
-- [x] `./init.sh` exit 0
-- [x] `npm run oversell` before the fix: **50 successes, 50 booking rows, 1 seat**
-      after the fix: **1 success, 49 SOLD_OUT, 1 booking row**
-- [x] The `sold` column reads 1 in BOTH runs -- which is why the demo counts
-      booking rows and why `CHECK (sold <= capacity)` cannot catch this bug
-- [x] Test proves the fix is load-bearing: the racy path is run inside the same
-      suite and asserts it oversells (`ok > 1`)
-- [x] Mutation checks: dropping `AND sold + ? <= capacity` from the UPDATE fails
-      the S08 tests; forcing the racy path fails 3 tests
-- [x] Restart persistence: seed -> start -> restart -> 3 events present; book 2 ->
-      restart -> `sold: 2` still there
-- [x] `npm run seed` run twice in a row, no duplicate rows
+- [x] `npm test` 135/135; `npm run oversell` 50 -> 1 success; restart persistence
+      verified; committed on `build-5` (not yet pushed)
 
 Build 4:
 
-- [x] `npm test` 128/128; every `api-examples.md` call curl-verified; PR #4 merged
+- [x] 128/128; every `api-examples.md` call curl-verified; PR #4 merged
 
 Build 3:
 
-- [x] `npm test` 102/102; real `/health` verified; PR #3 merged
+- [x] 102/102; real `/health` verified; PR #3 merged
 
 Build 2:
 
-- [x] `npm test` 41/41; PR #2 merged
+- [x] 41/41; PR #2 merged
 
 Build 1:
 

@@ -50,9 +50,9 @@ changed. One entry minimum per build.
 ## Build 6 — Frontend on mock data
 
 ### Prompt 1:
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
+- **What I asked:** I asked the agent to build the website on fake data: a browse page with search, city and price filters and a sort menu, an event page with a quantity picker and checkout, a helper that builds page elements without ever inserting data as HTML, one file for prices, and one file the pages get data from so they never call the server directly.
+- **What came back:** Both pages, the styles, the fake data and the data file, and a browser check script. All 12 browser checks passed.
+- **What was wrong (or "nothing"):** The agent said the checkout worked. It did not: the box that holds the countdown was created and filled in every time, but it was never put inside the checkout, so the countdown existed in memory and nowhere on the page. Reading the code would not have shown it, and every unit test still passed because no unit test looks at a page. I only found it because the browser check asked the page for the countdown and got nothing back. I had the checkout assembled in one place. Two smaller things: the first browser script could not attach to Chrome at all, and it killed my Chrome window instead of only its own — it now uses a separate profile and only stops the browser it started. It also kept using a fixed port that another program on this machine already had, so it now asks the system for a free one.
 
 ## Build 7 — Login, roles and a connected app
 

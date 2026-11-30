@@ -1,0 +1,261 @@
+/* Ticketing — plain CSS, no framework. */
+
+:root {
+  --ink: #172026;
+  --muted: #5b6b78;
+  --line: #d9dee5;
+  --bg: #f7f8fa;
+  --card: #ffffff;
+  --accent: #0b5fff;
+  --accent-ink: #ffffff;
+  --ok: #126c43;
+  --warn: #a2590a;
+  --error: #a23020;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.5;
+}
+
+/* A visible focus ring everywhere. Keyboard users must be able to see where they are. */
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.site-header__brand {
+  font-weight: 700;
+  font-size: 1.125rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.site-header nav a {
+  margin-left: 16px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.site-header nav a[aria-current="page"] { color: var(--ink); font-weight: 600; }
+
+.site-main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.site-footer {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+h1 { font-size: 1.75rem; margin: 0 0 16px; }
+h2 { font-size: 1.25rem; margin: 24px 0 12px; }
+
+/* --- filters ------------------------------------------------------- */
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  margin-bottom: 16px;
+}
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 0.875rem; font-weight: 600; color: var(--muted); }
+
+.field__hint { margin: 0; font-size: 0.8125rem; color: var(--muted); }
+
+input, select, button {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+input[type="number"] { -moz-appearance: textfield; }
+
+.button {
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.button--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* A disabled control must not look clickable. */
+.button:disabled:hover { background: var(--accent); }
+
+/* --- status -------------------------------------------------------- */
+
+.status {
+  min-height: 1.5em;
+  color: var(--muted);
+  margin: 12px 0;
+}
+
+.status--error, .status__error { color: var(--error); }
+.status__ok { color: var(--ok); }
+
+.back { margin: 0 0 8px; }
+.back a { color: var(--accent); text-decoration: none; }
+
+/* --- event cards --------------------------------------------------- */
+
+.card-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.card__body { padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+
+.card__title { margin: 0; font-size: 1.125rem; }
+.card__title a { color: var(--ink); text-decoration: none; }
+.card__title a:hover { text-decoration: underline; }
+
+.card__meta { margin: 0; color: var(--muted); font-size: 0.875rem; }
+.card__price { margin: 4px 0 0; font-weight: 700; }
+
+.badge {
+  align-self: flex-start;
+  margin: 4px 0 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  background: #eef2f7;
+  color: var(--muted);
+}
+
+.badge--soldout {
+  background: #fdecea;
+  color: var(--error);
+  font-weight: 700;
+}
+
+.empty {
+  list-style: none;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+}
+
+/* --- event page ---------------------------------------------------- */
+
+.event__meta { color: var(--muted); margin-bottom: 8px; }
+.event__meta p { margin: 2px 0; }
+.event__actions { margin: 16px 0; }
+
+.tier-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+
+.tier {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.tier--chosen { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+
+/* Sold out is dimmed AND non-interactive: the radio is disabled in the DOM too. */
+.tier--soldout { background: #fafafa; opacity: 0.75; }
+
+.tier__main { display: flex; align-items: center; gap: 10px; }
+.tier__name { font-weight: 600; }
+.tier__price { color: var(--muted); }
+
+.tier--soldout .tier__name { text-decoration: line-through; }
+
+/* --- checkout ------------------------------------------------------ */
+
+.checkout {
+  margin-top: 20px;
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.checkout__ref { font-weight: 700; margin: 0 0 4px; }
+.checkout__hold { margin: 0 0 12px; color: var(--muted); }
+.checkout__total { font-weight: 700; margin: 12px 0 0; }
+.checkout__form { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.checkout__actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.countdown {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.countdown--urgent { color: var(--warn); }
+
+[hidden] { display: none !important; }
+
+/* --- small screens ------------------------------------------------- */
+
+@media (max-width: 600px) {
+  .site-main { padding: 16px; }
+  .filters { grid-template-columns: 1fr; }
+  .tier { flex-direction: column; align-items: flex-start; }
+}
+
+/* Respect a user's motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

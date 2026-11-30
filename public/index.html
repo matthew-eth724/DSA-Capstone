@@ -3,11 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ticketing</title>
+  <title>Events — Ticketing</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script type="module" src="/js/pages/home.js"></script>
 </head>
 <body>
-  <h1>Ticketing</h1>
-  <p>The server is running. The website arrives in Build 6.</p>
-  <p><a href="/health">/health</a></p>
+  <header class="site-header">
+    <a class="site-header__brand" href="/">Ticketing</a>
+    <nav aria-label="Main">
+      <a href="/" aria-current="page">Events</a>
+    </nav>
+  </header>
+
+  <!-- The page script fills this. No data is ever written into the HTML itself. -->
+  <main id="app" class="site-main">
+    <p class="status">Loading…</p>
+  </main>
+
+  <footer class="site-footer">
+    <p>Mock data. Payments are simulated.</p>
+  </footer>
+
+  <script type="module">
+    import { mountHome } from '/js/pages/home.js';
+    mountHome(document.getElementById('app'));
+  </script>
 </body>
 </html>

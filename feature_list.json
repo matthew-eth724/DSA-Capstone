@@ -1,6 +1,6 @@
 {
   "project": "das-2026-capstone-ticketing",
-  "activeBuild": 5,
+  "activeBuild": 6,
   "notes": "One feature in-progress at a time. Feature ids map to the nine builds in capstone.md. Update status and evidence as work lands.",
   "features": [
     {
@@ -48,8 +48,8 @@
       "dependencies": [
         "build-4"
       ],
-      "status": "in-progress",
-      "evidence": "npm test 135/135; ./init.sh exit 0; oversell demo 50->1, 49 SOLD_OUT; test fails without the fix (mutation-verified); restart persistence verified."
+      "status": "done",
+      "evidence": "Committed on build-5 (1a05472), not pushed. npm test 135/135; oversell 50->1; restart persistence verified."
     },
     {
       "id": "build-6",
@@ -58,8 +58,8 @@
       "dependencies": [
         "build-4"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "in-progress",
+      "evidence": "npm run check:ui 12/12 in headless Chrome; npm test 135/135; ./init.sh exit 0."
     },
     {
       "id": "build-7",
