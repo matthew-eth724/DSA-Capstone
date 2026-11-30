@@ -6,8 +6,14 @@ import { newId, referenceCode } from './ids.js';
 import { Queue } from './waitlistQueue.js';
 import { DomainError } from './errors.js';
 import { mergeSort, compareStrings } from './sorting.js';
+import {
+  MAX_TICKETS_PER_BOOKING,
+  requireQuantity,
+  requireText,
+  requireWholeNumber,
+} from './validation.js';
 
-export const MAX_TICKETS_PER_BOOKING = 10;
+export { MAX_TICKETS_PER_BOOKING };
 
 // Bookings in these states are holding seats. A cancelled one is not.
 const HOLDS_SEATS = new Set(['pending', 'paid']);
@@ -20,20 +26,6 @@ export function createStore() {
     bookingsByReference: new Map(), // reference -> booking  (hash map = O(1) lookup)
     waitlists: new Map(), // tierId -> Queue
   };
-}
-
-function requireText(value, field) {
-  if (typeof value !== 'string' || value.trim() === '') {
-    throw new DomainError('VALIDATION', `${field} is required`);
-  }
-  return value.trim();
-}
-
-function requireWholeNumber(value, field, min) {
-  if (!Number.isInteger(value) || value < min) {
-    throw new DomainError('VALIDATION', `${field} must be a whole number of at least ${min}`);
-  }
-  return value;
 }
 
 function getTier(store, tierId) {

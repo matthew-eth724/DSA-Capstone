@@ -4,32 +4,41 @@
 
 **Last Updated:** 2026-02-14
 **Active Feature:** build-4 — A working REST API (in memory)
-**Branch:** `build-4` (next; `main` @ `619dd21`)
+**Branch:** `build-4` (from `main` @ `37ba5eb`)
 
 ## Status
 
 ### What's Done
 
-- [x] Build 2 merged to `main` (PR #2)
-- [x] `docs/build-3.md` restored from the `pre-cleanup` tag
-- [x] `docs/architecture.md` — layers, data model, booking life cycle (3 Mermaid diagrams)
-- [x] `src/domain/bookingStateMachine.js` — 5 states, allowed moves as data,
-      `canTransition`, `assertTransition`, and a generated Mermaid diagram
-- [x] `src/http/router.js` — method + path with `:params`, 405 vs 404 distinction
-- [x] `src/http/app.js` — `/health`, JSON 404/400, one error shape, static serving
-      with containment, no stack traces, single code-to-status map
-- [x] `src/config.js`, `src/server.js`, `npm start`
-- [x] 102 tests across state machine, router, HTTP app and config
-- [x] AI-log entry for Build 3
+- [x] Build 3 merged to `main` (PR #3)
+- [x] `docs/build-4.md` restored from the `pre-cleanup` tag
+- [x] `src/domain/validation.js` — shared input rules, extracted from `inventory.js`
+      so services reuse them instead of copying
+- [x] `src/repositories/memory.js` — async repository, clones in and out
+- [x] `src/services/eventService.js` — create, add tier, publish, unpublish, search
+- [x] `src/services/bookingService.js` — book, pay, cancel
+- [x] `src/lib/mockPaymentGateway.js` — deterministic, card ending 0002 declines
+- [x] `src/http/routes.js` — 10 routes, no business rules
+- [x] `docs/api-examples.md` — a curl example for every call
+- [x] 128 tests, `test/api.test.js` starting the real server on a free port
+- [x] AI-log entry for Build 4
 
 ### What's In Progress
 
-- [ ] Opening the `build-3` PR and merging it
+- [ ] Opening the `build-4` PR and merging it
 
 ### What's Next
 
-1. Commit, push `build-3`, open PR into `main`, merge
-2. Build 4: restore `docs/build-4.md`, then the in-memory REST API
+1. Commit, push `build-4`, open PR into `main`, merge
+2. Build 5: restore `docs/build-5.md`, move to SQLite, reproduce the oversell
+
+### Open question carried into Build 5
+
+The oversell bug **is** present but does not reproduce over HTTP at 20 concurrent
+requests (only 1 succeeds). It reproduces reliably when `bookingService.book()` is
+called directly: 20 of 20 succeed for 1 seat and `sold` still reads 1. So the API is
+serialising requests somewhere. Build 5 must find out where, because the fix has to
+be at the database, not by relying on that serialisation.
 
 ## Blockers / Risks
 
@@ -64,21 +73,30 @@
 
 ## Evidence of Completion
 
+Build 4:
+
+- [x] `npm test` -> `tests 128 / pass 128 / fail 0`
+- [x] `./init.sh` exit 0
+- [x] Every call in `docs/api-examples.md` curl-verified against a live server:
+      create 201, tier 201, publish 200, search 200 (x4 query forms),
+      book 201, decline 402, pay 200, read 200, cancel 200
+- [x] Error paths verified by hand: `PAYMENT_DECLINED` 402, stranger pays 404,
+      double pay 409 `INVALID_TRANSITION`, cancel-paid 409 `INVALID_STATE`,
+      bad JSON 400 `BAD_JSON`, missing `x-user-id` 400 `VALIDATION`
+- [x] Mutation checks, all five caught on the first pass:
+      declined card treated as success, anyone may pay, cancel a paid booking,
+      charge before the already-paid check, cancel does not release seats
+- [x] Oversell status recorded honestly: present at the service level
+      (20/20 succeed for 1 seat), not reproducible through HTTP at concurrency 20
+
 Build 3:
 
-- [x] `npm test` -> `tests 102 / pass 102 / fail 0`
-- [x] `./init.sh` exit 0
-- [x] Real server: `PORT=4125 npm start` then `curl /health` -> `{"status":"ok"}`
-- [x] `curl /` -> 200 text/html; `curl /api/nope` -> `{"error":{"code":"NOT_FOUND",...}}`
-- [x] `npm run demo` unaffected (no regression)
-- [x] Mutation checks, after closing three gaps the first pass missed:
-      dropped containment check (caught), plain `startsWith` (now caught),
-      stack-trace leak (now caught), `cancelled -> paid` allowed (caught),
-      NUL-byte check removed (now caught)
+- [x] `npm test` 102/102; `./init.sh` exit 0; real `/health` verified; PR #3 merged
+      (three test gaps found by mutation and closed)
 
 Build 2:
 
-- [x] `npm test` 41/41; `./init.sh` exit 0; 5 mutation checks caught; PR #2 merged
+- [x] `npm test` 41/41; `./init.sh` exit 0; PR #2 merged
 
 Build 1:
 
