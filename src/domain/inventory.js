@@ -5,6 +5,7 @@
 import { newId, referenceCode } from './ids.js';
 import { Queue } from './waitlistQueue.js';
 import { DomainError } from './errors.js';
+import { mergeSort, compareStrings } from './sorting.js';
 
 export const MAX_TICKETS_PER_BOOKING = 10;
 
@@ -81,6 +82,77 @@ export function addTier(store, eventId, { name, priceCents, capacity }) {
 
 export function seatsLeft(tier) {
   return tier.capacity - tier.sold;
+}
+
+// A summary is a flat, read-only view of an event joined with its tiers.
+// Search and sort work on these so they never need the store — that keeps
+// eventSearch.js pure.
+function toSummary(store, event) {
+  const tiers = event.tierIds
+    .map((tierId) => store.tiers.get(tierId))
+    .filter(Boolean)
+    .map((tier) => ({
+      id: tier.id,
+      name: tier.name,
+      priceCents: tier.priceCents,
+      capacity: tier.capacity,
+      sold: tier.sold,
+      seatsLeft: seatsLeft(tier),
+    }));
+
+  // The cheapest tier drives price filters and the price sort. An event with no
+  // tiers has no price at all, which is why comparisons treat null as "unknown".
+  const cheapestPriceCents = tiers.length === 0
+    ? null
+    : tiers.reduce((min, tier) => (tier.priceCents < min ? tier.priceCents : min), tiers[0].priceCents);
+
+  const totalSeatsLeft = tiers.reduce((sum, tier) => sum + tier.seatsLeft, 0);
+
+  return {
+    id: event.id,
+    organizerId: event.organizerId,
+    title: event.title,
+    city: event.city,
+    venue: event.venue,
+    startsAt: event.startsAt,
+    status: event.status,
+    tierCount: tiers.length,
+    cheapestPriceCents,
+    seatsLeft: totalSeatsLeft,
+    tiers,
+  };
+}
+
+export function publishEvent(store, eventId) {
+  const event = store.events.get(eventId);
+  if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
+  // A published event with nothing to sell is a broken listing, so refuse it.
+  if (event.tierIds.length === 0) {
+    throw new DomainError('INVALID_STATE', 'Add at least one ticket tier before publishing');
+  }
+  event.status = 'published';
+  return event;
+}
+
+// Unpublishing only changes visibility. Bookings already made stand; cancelling
+// the event and refunding are a later Build's problem.
+export function unpublishEvent(store, eventId) {
+  const event = store.events.get(eventId);
+  if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
+  event.status = 'draft';
+  return event;
+}
+
+export function listEventSummaries(store, { publishedOnly = true } = {}) {
+  const summaries = [];
+  for (const event of store.events.values()) {
+    if (publishedOnly && event.status !== 'published') continue;
+    summaries.push(toSummary(store, event));
+  }
+  // Deterministic order so callers and tests never depend on Map insertion order.
+  // Uses our own mergeSort: this Build is about owning the algorithm, so leaning
+  // on Array.prototype.sort here would quietly do the exercise for us.
+  return mergeSort(summaries, (a, b) => compareStrings(a.id, b.id));
 }
 
 export function bookTickets(store, tierId, userId, quantity) {
