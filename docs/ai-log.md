@@ -13,9 +13,9 @@ changed. One entry minimum per build.
 ## Build 2 — Event search, sorting, backlog, first tests
 
 ### Prompt 1:
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
+- **What I asked:** I asked the agent to write the merge sort itself instead of using the built-in sort, and to add publish, list, search and filter. I also asked for tests for S02, S03, S04, S05 and S06.
+- **What came back:** It wrote the sort, the search functions, the publish and list functions, and 41 tests. All of them passed.
+- **What was wrong (or "nothing"):** It used the built-in sort in one place even though I told it not to. The tests still passed because the built-in sort works too, so I had to read the code to catch it. I made it use its own sort and added a test that fails if the built-in one comes back. Two other things: it accepted 31 February as a date and quietly turned it into 3 March, and its date filter left out events happening in the evening on the last day. I had it fix both.
 
 ## Build 3 — Architecture, state machine and server skeleton
 

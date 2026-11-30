@@ -30,6 +30,9 @@ If baseline verification is failing, repair that before adding new scope.
 - **No outside packages**: Node stdlib + SQLite only. Adding a dependency is a scope violation.
 - **Never commit secrets**: no passwords, tokens, API keys, or `.env` files
 - **AI log required**: every build adds at least one entry to `docs/ai-log.md`
+- **AI log entries follow `docs/ai-log-guide.md`**: draft them in third person as the
+  student ("I asked the agent to", "it used"), plain words, naming real mistakes. Never
+  copy from `main` or a tag's later-build content.
 - **Stay in scope**: do not touch files unrelated to the active build
 - **You own every line**, including lines an AI wrote
 
@@ -81,7 +84,7 @@ A feature is done only when ALL of the following are true:
 
 1. Update `progress.md` with current state, what is done, and the next action
 2. Update `feature_list.json` status and evidence
-3. Append the AI-log entry if not already written
+3. Append the AI-log entry if not already written — follow `docs/ai-log-guide.md`
 4. Record unresolved risks in `session-handoff.md`
 5. Commit on `build-N` once work is in a safe state
 
@@ -92,3 +95,4 @@ A feature is done only when ALL of the following are true:
 - `session-handoff.md` — multi-session handoff
 - `init.sh` — standard startup and verification path
 - `docs/ai-log.md` — graded record of prompts and corrections
+- `docs/ai-log-guide.md` — how to write those entries; read before editing the log
