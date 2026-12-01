@@ -195,8 +195,14 @@ export function mountTickets(root) {
   const user = getUser();
   root.replaceChildren(
     el('section', { class: 'tickets' },
-      el('h1', {}, 'My tickets'),
-      el('p', { class: 'status' }, user ? `Signed in as ${user.email}` : ''),
+      el('div', { class: 'page-head' },
+        el('h1', {}, 'My tickets'),
+        // The signed-in line is a caption, not a live status. It used to share the
+        // .status class with the live message, which meant two .status nodes on the
+        // page and a check reading the wrong one.
+        el('p', { class: 'page-head__lede' },
+          user ? `Signed in as ${user.email}` : ''),
+      ),
       status,
       list,
     ),

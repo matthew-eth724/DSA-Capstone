@@ -198,7 +198,11 @@ export function mountOrganizer(root) {
 
   root.replaceChildren(
     el('section', { class: 'organizer' },
-      el('h1', {}, 'My events'),
+      el('div', { class: 'page-head' },
+        el('h1', {}, 'My events'),
+        el('p', { class: 'page-head__lede' },
+          'Create an event, add ticket tiers, then publish when it is ready.'),
+      ),
       status,
       eventList,
       el('h2', {}, 'Create an event'),

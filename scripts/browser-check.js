@@ -12,9 +12,21 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const CHROME = process.env.CHROME_BIN || 'google-chrome';
-// Picked at run time: a fixed port collides with another service on the machine,
-// and the failure then looks like "cannot connect" rather than a port clash.
-const PORT = 9400 + Math.floor(Math.random() * 400);
+// A free port, asked of the OS. The scripts used to pick randomly in a 400-wide
+// range, and because they run back to back a Chrome still shutting down from the
+// previous suite could hold the port — roughly one run in eight.
+async function findFreePort() {
+  const { createServer } = await import('node:net');
+  return new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once('error', reject);
+    probe.listen(0, '127.0.0.1', () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
+}
+const PORT = await findFreePort();
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:4799';
 
 const CHROME_ARGS = [
@@ -152,9 +164,16 @@ async function run(cdp) {
   check('search is case-insensitive', searched.length === 1, searched.join(' | '));
 
   // 4. Sort by price
+  // Sort lives behind the "More filters" toggle now, so open it before reaching
+  // for the control — the select is hidden, not removed.
   await cdp.eval(`(() => {
     const q = document.querySelector('#f-q'); q.value = '';
     q.dispatchEvent(new Event('input', { bubbles: true }));
+    const toggle = document.querySelector('.filters__toggle');
+    if (toggle && toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+  })()`);
+  await new Promise((r) => setTimeout(r, 150));
+  await cdp.eval(`(() => {
     const s = document.querySelector('#f-sort'); s.value = 'price';
     s.dispatchEvent(new Event('change', { bubbles: true }));
   })()`);

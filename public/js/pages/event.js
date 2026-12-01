@@ -415,16 +415,24 @@ export function mountEvent(root) {
   }
 
   root.replaceChildren(
-    el('p', { class: 'back' }, el('a', { href: '/' }, '← All events')),
-    el('article', { class: 'event' },
+    // The band holds the title and the back link, on the dark ground, so an event
+    // page opens the same way the browse page does.
+    el('header', { class: 'page-head event__head' },
+      el('p', { class: 'back' }, el('a', { href: '/' }, '← All events')),
       title,
       meta,
-      el('h2', {}, 'Tickets'),
-      tierList,
-      quantityField,
-      total,
-      el('div', { class: 'event__actions' }, bookButton),
-      status,
+    ),
+    el('article', { class: 'event' },
+      el('section', { class: 'event__book' },
+        el('h2', {}, 'Choose your tickets'),
+        tierList,
+        el('div', { class: 'event__controls' },
+          quantityField,
+          total,
+        ),
+        el('div', { class: 'event__actions' }, bookButton),
+        status,
+      ),
       checkout,
     ),
   );

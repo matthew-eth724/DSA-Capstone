@@ -52,21 +52,7 @@ const dbDir = await mkdtemp(path.join(tmpdir(), 'ticketing-ui-'));
 const dbFile = path.join(dbDir, 'ui.db');
 const secret = generateSecret();
 
-// An in-memory database: the UI check must not touch real data.
-const server = spawn(process.execPath, ['src/server.js'], {
-  cwd: path.resolve(HERE, '..'),
-  // A temporary FILE database, not :memory: — the seeder runs in its own process,
-  // so an in-memory database would be empty by the time the server opens it.
-  env: {
-    ...process.env,
-    PORT: String(port),
-    DATABASE_FILE: dbFile,
-    QUIET: '1',
-    TOKEN_SECRET: secret,
-  },
-  stdio: 'ignore',
-});
-
+let server = null;
 let exitCode = 1;
 try {
   // Seed first: the browse page needs published events to show.
@@ -77,6 +63,21 @@ try {
       stdio: 'ignore',
     });
     seeder.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`seed failed (${code})`))));
+  });
+
+  // The server is started only AFTER seeding finishes. It used to be spawned at
+  // module level, so two processes opened the same SQLite file at once and the
+  // seeder intermittently failed with "seed failed (1)" — about one run in five.
+  server = spawn(process.execPath, ['src/server.js'], {
+    cwd: path.resolve(HERE, '..'),
+    env: {
+      ...process.env,
+      PORT: String(port),
+      DATABASE_FILE: dbFile,
+      QUIET: '1',
+      TOKEN_SECRET: secret,
+    },
+    stdio: 'ignore',
   });
 
   if (!await waitForHealth(base)) {
@@ -95,7 +96,7 @@ try {
   console.error('ERROR:', error.message);
 } finally {
   // Kill only the server we started, by pid.
-  server.kill('SIGTERM');
+  server?.kill('SIGTERM');
   // Remove the throwaway database.
   await rm(dbDir, { recursive: true, force: true }).catch(() => {});
 }

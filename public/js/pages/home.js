@@ -5,7 +5,22 @@ import {
   el, clear, appendChildren, formatMoney, formatDateTime,
 } from '../ui.js';
 
-const CITIES = ['', 'Lagos', 'Abuja', 'Port Harcourt', 'Kano'];
+// Places an event can be in. Two kinds sit here because organizers pick from the
+// same list: the cities where events actually happen, and the states people also
+// search by. They are grouped in the dropdown so the mixed list reads as
+// deliberate rather than as a mistake.
+const CITIES = [
+  'Lagos Mainland', 'Lagos Island', 'Port Harcourt', 'Abuja', 'Kano',
+  'Calabar', 'Uyo', 'Ibadan', 'Warri', 'Aba',
+];
+
+const STATES = [
+  'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue',
+  'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'Gombe',
+  'Imo', 'Jigawa', 'Kaduna', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos',
+  'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers',
+  'Sokoto', 'Taraba', 'Yobe', 'Zamfara',
+];
 
 const SORTS = [
   { value: 'date', label: 'Date, soonest first' },
@@ -13,26 +28,28 @@ const SORTS = [
   { value: 'availability', label: 'Most seats left' },
 ];
 
+// The card is one link target: the title has a stretched ::after, so clicking
+// anywhere on the card opens the event, while the markup stays a real <a> for
+// keyboard users and screen readers.
 function eventCard(event) {
   const soldOut = event.seatsLeft === 0;
+  const seatsText = soldOut
+    ? 'Sold out'
+    : `${event.seatsLeft} seat${event.seatsLeft === 1 ? '' : 's'} left`;
 
   return el('li', { class: 'card' },
     el('div', { class: 'card__body' },
+      el('p', {
+        class: soldOut ? 'badge badge--soldout' : 'badge',
+      }, seatsText),
       el('h2', { class: 'card__title' },
         el('a', { href: `/event.html?id=${encodeURIComponent(event.id)}` }, event.title),
       ),
-      el('p', { class: 'card__meta' },
-        `${event.venue}, ${event.city}`,
-      ),
+      el('p', { class: 'card__meta' }, `${event.venue} · ${event.city}`),
       el('p', { class: 'card__meta' }, formatDateTime(event.startsAt)),
       el('p', { class: 'card__price' },
-        event.cheapestPriceCents === 0
-          ? 'Free'
-          : `From ${formatMoney(event.cheapestPriceCents)}`,
+        event.cheapestPriceCents === 0 ? 'Free' : `From ${formatMoney(event.cheapestPriceCents)}`,
       ),
-      el('p', {
-        class: soldOut ? 'badge badge--soldout' : 'badge',
-      }, soldOut ? 'Sold out' : `${event.seatsLeft} seat${event.seatsLeft === 1 ? '' : 's'} left`),
     ),
   );
 }
@@ -48,7 +65,13 @@ export function mountHome(root) {
   });
 
   const citySelect = el('select', { id: 'f-city', name: 'city' },
-    ...CITIES.map((city) => el('option', { value: city }, city === '' ? 'All cities' : city)),
+    el('option', { value: '' }, 'All cities'),
+    el('optgroup', { label: 'Cities' },
+      ...CITIES.map((city) => el('option', { value: city }, city)),
+    ),
+    el('optgroup', { label: 'States' },
+      ...STATES.map((state) => el('option', { value: state }, state)),
+    ),
   );
 
   const priceInput = el('input', {
@@ -68,6 +91,33 @@ export function mountHome(root) {
   const status = el('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
   const list = el('ul', { class: 'card-list' });
 
+  // Price and sort are used less often than name and city, so they live behind a
+  // toggle. The panel is `hidden` rather than removed, so the controls keep their
+  // values and their handlers while collapsed.
+  const more = el('div', { class: 'filters__more', id: 'f-more', hidden: true },
+    el('div', { class: 'field' },
+      el('label', { for: 'f-price' }, 'Maximum price (₦)'),
+      priceInput,
+    ),
+    el('div', { class: 'field' },
+      el('label', { for: 'f-sort' }, 'Sort by'),
+      sortSelect,
+    ),
+  );
+
+  const moreToggle = el('button', {
+    type: 'button',
+    class: 'filters__toggle',
+    'aria-expanded': 'false',
+    'aria-controls': 'f-more',
+    onclick: () => {
+      const open = more.hidden;
+      more.hidden = !open;
+      moreToggle.setAttribute('aria-expanded', String(open));
+      moreToggle.textContent = open ? 'Fewer filters' : 'More filters';
+    },
+  }, 'More filters');
+
   const form = el('form', {
     class: 'filters',
     onsubmit: (submitEvent) => {
@@ -82,14 +132,8 @@ export function mountHome(root) {
     el('label', { for: 'f-city' }, 'City'),
     citySelect,
   ),
-  el('div', { class: 'field' },
-    el('label', { for: 'f-price' }, 'Maximum price (₦)'),
-    priceInput,
-  ),
-  el('div', { class: 'field' },
-    el('label', { for: 'f-sort' }, 'Sort by'),
-    sortSelect,
-  ));
+  moreToggle,
+  more);
 
   let requestId = 0;
 
@@ -144,7 +188,11 @@ export function mountHome(root) {
 
   root.replaceChildren(
     el('section', { class: 'browse' },
-      el('h1', {}, 'Events'),
+      el('div', { class: 'page-head' },
+        el('h1', {}, 'Events'),
+        el('p', { class: 'page-head__lede' },
+          'Live in Lagos Mainland, Lagos Island, Port Harcourt, Abuja and beyond. Pick one and book a seat.'),
+      ),
       form,
       status,
       list,

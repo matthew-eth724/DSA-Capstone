@@ -11,7 +11,21 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const CHROME = process.env.CHROME_BIN || 'google-chrome';
-const PORT = 9400 + Math.floor(Math.random() * 400);
+// A free port, asked of the OS. The scripts used to pick randomly in a 400-wide
+// range, and because they run back to back a Chrome still shutting down from the
+// previous suite could hold the port — roughly one run in eight.
+async function findFreePort() {
+  const { createServer } = await import('node:net');
+  return new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once('error', reject);
+    probe.listen(0, '127.0.0.1', () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
+}
+const PORT = await findFreePort();
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:4799';
 
 const CHROME_ARGS = [
@@ -260,13 +274,28 @@ async function run(cdp) {
   await waitFor(cdp, 'Boolean(localStorage.getItem("ticketing.token"))', { label: 'second attendee token' });
 
   await cdp.send('Page.navigate', { url: `${BASE}/tickets.html` });
-  await new Promise((r) => setTimeout(r, 800));
+  // Wait for the page to finish loading rather than sleeping a fixed time. The
+  // assertion is "zero bookings", which a half-loaded page also satisfies, so a
+  // sleep would let this pass for the wrong reason as readily as fail.
+  await waitFor(cdp, `(() => {
+    const text = document.querySelector('.status')?.textContent ?? '';
+    return text !== '' && !text.includes('Loading');
+  })()`, { label: 'second attendee tickets settled' });
   const otherCount = await cdp.eval('document.querySelectorAll(".booking").length');
-  check('a second attendee sees no bookings of the first', otherCount === 0, `${otherCount} booking(s)`);
+  const otherStatus = await cdp.eval("document.querySelector('.status')?.textContent ?? ''");
+  check('a second attendee sees no bookings of the first',
+    otherCount === 0 && !/Loading/.test(otherStatus), `${otherCount} booking(s)`);
 
   // --- 6. wrong role: attendee cannot open the organizer page ----------
   await cdp.send('Page.navigate', { url: `${BASE}/organizer.html` });
-  await new Promise((r) => setTimeout(r, 800));
+  // Waited for rather than slept on. A fixed 800ms was enough most of the time,
+  // which made this check fail roughly one run in four when the page was slow to
+  // render: it read "Loading…" and decided the wrong-role message was missing.
+  await waitFor(cdp, `(() => {
+    const text = document.getElementById('app')?.textContent ?? '';
+    return text !== '' && !text.includes('Loading');
+  })()`, { label: 'organizer page settles' });
+
   const organizerBlocked = await cdp.eval(`(() => {
     const text = document.getElementById('app').textContent;
     return /for organizers/i.test(text) && !document.querySelector('#title');

@@ -118,7 +118,7 @@ export function mountLogin(root) {
     el('section', { class: 'auth' },
       heading,
       el('p', { class: 'auth__lede' },
-        'Payments are simulated. You can create an organizer account to run events.'),
+        'Payments are simulated. Create an organizer account to run events, or a staff account to scan tickets at the door.'),
       form,
     ),
   );

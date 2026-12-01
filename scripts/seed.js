@@ -12,7 +12,7 @@ import { loadConfig } from '../src/config.js';
 const EVENTS = [
   {
     title: 'Lagos Tech Meetup',
-    city: 'Lagos',
+    city: 'Lagos Mainland',
     venue: 'Yaba Hub',
     startsAt: '2026-12-05T17:00:00.000Z',
     tiers: [

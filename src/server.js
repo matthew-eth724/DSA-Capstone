@@ -130,7 +130,7 @@ if (isMain) {
 
   server.listen(config.port, config.host, () => {
     const { port } = server.address();
-    console.log(`Ticketing server listening on http://${config.host}:${port}`);
+    console.log(`Group 22 Tickets App server listening on http://${config.host}:${port}`);
     console.log(`Health check: http://${config.host}:${port}/health`);
     if (config.usingDevTicketSecret) {
       console.warn('WARNING: TICKET_SECRET was not set, so a temporary one is in use.');

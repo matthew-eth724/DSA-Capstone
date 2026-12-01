@@ -57,7 +57,7 @@ describe('HTTP app', () => {
     const res = await fetch(`${base}/`);
     assert.equal(res.status, 200);
     assert.match(res.headers.get('content-type'), /text\/html/);
-    assert.match(await res.text(), /Ticketing/);
+    assert.match(await res.text(), /Group 22 Tickets App/);
   });
 
   it('refuses a path that tries to escape public/', async () => {
