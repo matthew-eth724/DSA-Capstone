@@ -169,3 +169,23 @@ Three options, none of which I have taken without a decision:
 
 I recommend 1. It is the only option that makes the design work for everyone,
 and it is the smallest change that does.
+
+## Resolved: the display face now ships with the page
+
+The gap above is closed. The type is Anton (display) and Archivo (body), both
+SIL Open Font Licence 1.1, vendored in `public/fonts` as latin subsets:
+`anton-latin.woff2` (18KB) and `archivo-latin.woff2` (35KB). 53KB total, served
+from our own origin, so `default-src 'self'` in the CSP already allows them.
+
+Verified in headless Chrome on all six pages at 1200px and 390px: both faces
+report `loaded`, and Anton measures 495px against a 557px generic fallback for
+the same string, so the real face is in use rather than being substituted.
+
+Anton ships one weight. Every `font-family: var(--display)` rule sets
+`font-weight: 400`, because asking for 700 makes the browser synthesise a bold
+and smear letterforms that are already very heavy.
+
+This changes the design's voice, not just its face: Anton is the type on club
+flyers and sports posters, which is the "youth" the brief asked for. The ticket
+idea survives because Anton is also narrow and packed, like the print it stands
+in for.

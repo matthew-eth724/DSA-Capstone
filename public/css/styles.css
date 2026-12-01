@@ -1,3 +1,33 @@
+
+/* ==================================================================
+   0. Faces
+   ================================================================== */
+/* Vendored, latin subset, SIL Open Font Licence 1.1.
+   Anton: single weight 400. Archivo: variable, 400-700.
+   `font-display: swap` means text is readable immediately in the fallback and
+   re-renders when the file lands, so a slow connection never shows blank text. */
+@font-face {
+  font-family: "Anton";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/anton-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+                 U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC,
+                 U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/archivo-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+                 U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC,
+                 U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* Group 22 Tickets App.
  *
  * The design reference is ticket stock and ticket print: ruled forms, hairlines,
@@ -37,13 +67,21 @@
   /* The one tinted ground: the unprinted area of a form. */
   --field: #e7e0d2;
 
-  /* Display: a condensed grotesque, the type a ticket printer would have had.
-     Body: a text serif, because a printed form's body copy is serif. Both fall
-     back through what every machine has, never to Inter — Inter is the font of
-     the design this replaces. */
-  --display: "Nimbus Sans Narrow", "Liberation Sans Narrow", "DejaVu Sans Condensed",
-             "Arial Narrow", "Helvetica Neue Condensed", Impact, sans-serif;
-  --body: "Nimbus Roman", "Liberation Serif", "DejaVu Serif", Georgia, "Times New Roman", serif;
+  /* Type: Anton for display, Archivo for everything read.
+     Anton is a heavy condensed grotesque with almost no white space inside the
+     letters. It is the type on club flyers and sports posters, so it carries the
+     youth the brief asked for, and its narrow, packed forms still suit a ticket,
+     which was the reason the previous face was chosen.
+     Archivo is the neutral cut in the same family: a variable font covering
+     400-700, used for body, labels and the running text.
+
+     Both are vendored in public/fonts as the latin subset (53KB total) rather
+     than loaded from a CDN. The previous design used system fonts and most
+     visitors silently fell back to a generic sans, which threw away the type
+     decision entirely. Shipping the files is the only way the design renders the
+     same for everyone. */
+  --display: "Anton", "Arial Narrow", Impact, sans-serif;
+  --body: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* A print scale. Display sizes are large and tight; body stays at reading size. */
   --t-micro: 0.6875rem;
@@ -133,7 +171,7 @@ body {
   gap: var(--s-2);
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: -0.01em;
   color: var(--ink);
   text-decoration: none;
@@ -229,7 +267,7 @@ body {
 .page-head h1 {
   font-family: var(--display);
   font-size: var(--t-h1);
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: -0.02em;
   line-height: 1;
   margin-bottom: var(--s-3);
@@ -246,7 +284,7 @@ h1, h2, h3 { line-height: 1.15; }
 
 h1, h2, h3 {
   font-family: var(--display);
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: -0.015em;
 }
 
@@ -277,7 +315,7 @@ h2 { font-size: var(--t-h2); margin: var(--s-6) 0 var(--s-3); }
   color: var(--ink);
   font-family: var(--display);
   font-size: var(--t-body);
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: 0.01em;
   cursor: pointer;
   text-decoration: none;
@@ -453,7 +491,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
   color: var(--ink);
   font-family: var(--display);
   font-size: var(--t-body);
-  font-weight: 700;
+  font-weight: 400;
   cursor: pointer;
   white-space: nowrap;
   transition: color 120ms ease, border-color 120ms ease;
@@ -512,7 +550,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
   grid-column: 1;
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: -0.01em;
   line-height: 1.1;
 }
@@ -536,7 +574,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
   justify-self: end;
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 700;
+  font-weight: 400;
   color: var(--ink);
   white-space: nowrap;
 }
@@ -666,7 +704,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
   margin-left: auto;
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 700;
+  font-weight: 400;
   color: var(--ink);
   white-space: nowrap;
 }
@@ -690,7 +728,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .checkout__total {
   font-family: var(--display);
   font-size: var(--t-h2);
-  font-weight: 700;
+  font-weight: 400;
   color: var(--ink);
 }
 
@@ -721,7 +759,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .countdown {
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 700;
+  font-weight: 400;
   color: var(--ink);
 }
 
@@ -896,7 +934,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 
 .outcome__title {
   font-family: var(--display);
-  font-weight: 700;
+  font-weight: 400;
   font-size: var(--t-h2);
   line-height: 1.05;
 }
@@ -978,7 +1016,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .hero__title {
   font-family: var(--display);
   font-size: var(--t-hero);
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: -0.03em;
   line-height: 0.92;
   margin-bottom: var(--s-4);
@@ -1017,7 +1055,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .specimen__event {
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 700;
+  font-weight: 400;
   line-height: 1.05;
 }
 
@@ -1050,7 +1088,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .specimen__fields dd {
   font-family: var(--display);
   font-size: var(--t-body);
-  font-weight: 700;
+  font-weight: 400;
   margin: 0;
 }
 
@@ -1106,7 +1144,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .sheet__name {
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 700;
+  font-weight: 400;
   color: var(--ink);
   text-decoration: none;
   line-height: 1.1;
@@ -1120,7 +1158,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
   justify-self: end;
   font-family: var(--display);
   font-size: var(--t-h3);
-  font-weight: 700;
+  font-weight: 400;
   white-space: nowrap;
 }
 
@@ -1144,7 +1182,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .note__term {
   font-family: var(--display);
   font-size: var(--t-lead);
-  font-weight: 700;
+  font-weight: 400;
   line-height: 1.2;
 }
 
@@ -1168,7 +1206,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .close-strip__text {
   font-family: var(--display);
   font-size: var(--t-h2);
-  font-weight: 700;
+  font-weight: 400;
 }
 
 @media (max-width: 940px) {
