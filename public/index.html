@@ -3,110 +3,116 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Group 22 Tickets App — tickets for nights out</title>
-  <meta name="description" content="Find gigs, comedy and meetups near you, pay in seconds, and get a QR ticket on your phone.">
+  <title>Group 22 Tickets App — event tickets for Nigeria</title>
+  <meta name="description" content="Buy tickets to gigs, comedy and meetups in 10 Nigerian cities. Pay in seconds, get a QR ticket on your phone.">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body class="landing">
+<body>
   <header class="site-header">
     <a class="site-header__brand" href="/">Group 22 Tickets App</a>
     <nav aria-label="Main" id="session"></nav>
   </header>
 
-  <main class="landing__main">
-    <!-- The hero is the poster: one loud line, one action, no clutter. -->
+  <!-- The page opens with the thing it sells: a ticket, set as a ticket. The
+       stub on the right is what the whole design is built from, so the hero is
+       the motif at full size rather than a headline floating on a colour field.
+       Every value in it is real, taken from the seeded events. -->
+  <main class="site-main landing">
     <section class="hero" aria-labelledby="hero-title">
-      <p class="hero__eyebrow">Tickets for nights out</p>
-      <h1 class="hero__title" id="hero-title">
-        Your seat is<br>
-        <span class="hero__title-em">one tap away</span>
-      </h1>
-      <p class="hero__lede">
-        Gigs, comedy and meetups across Nigeria. Pay in seconds and your QR
-        ticket lands on your phone — no printing, no queue at the door.
-      </p>
-      <div class="hero__actions">
-        <a class="button button--signal" href="/events.html">Browse events</a>
-        <a class="button" href="/login.html?mode=signup">Create an account</a>
+      <div class="hero__type">
+        <h1 class="hero__title" id="hero-title">
+          Event tickets<br>for nights out in Nigeria
+        </h1>
+        <p class="hero__lede">
+          Gigs, comedy and meetups in 10 cities. Seats are held while you pay, and
+          your ticket arrives on your phone with a QR code for the door.
+        </p>
+        <div class="hero__actions">
+          <a class="button button--primary" href="/events.html">Browse events</a>
+          <a class="button" href="/login.html?mode=signup">Create an account</a>
+        </div>
       </div>
-      <dl class="hero__facts">
-        <div>
-          <dt>Seats</dt>
-          <dd>Never oversold</dd>
+
+      <!-- A specimen ticket, not a screenshot of one. It is built from the same
+           rules and perforation as a real booking on the tickets page. -->
+      <figure class="specimen" aria-label="Example ticket">
+        <div class="specimen__body">
+          <p class="specimen__event">Abuja Jazz Night</p>
+          <p class="specimen__where">Transcorp Hilton, Abuja</p>
+          <dl class="specimen__fields">
+            <div>
+              <dt>Date</dt>
+              <dd>6 Dec 2026, 7pm</dd>
+            </div>
+            <div>
+              <dt>Ticket</dt>
+              <dd>General</dd>
+            </div>
+            <div>
+              <dt>Paid</dt>
+              <dd>₦7,500</dd>
+            </div>
+          </dl>
         </div>
-        <div>
-          <dt>Refunds</dt>
-          <dd>Automatic and fair</dd>
+        <div class="specimen__stub">
+          <p class="specimen__serial">A–4821</p>
+          <p class="specimen__seat">Seat 14</p>
         </div>
-        <div>
-          <dt>Entry</dt>
-          <dd>QR scan at the door</dd>
+      </figure>
+    </section>
+
+    <!-- The schedule, as a schedule: ruled rows with the real prices and the
+         real seats left. This is the app's own content on the landing page, so
+         a visitor sees what they would actually be buying. -->
+    <section class="sheet" aria-labelledby="on-title">
+      <h2 class="sheet__title" id="on-title">On this month</h2>
+      <ul class="sheet__list" id="landing-events">
+        <li class="sheet__row">
+          <span class="sheet__name">Abuja Jazz Night</span>
+          <span class="sheet__where">Transcorp Hilton, Abuja</span>
+          <span class="sheet__price">₦7,500</span>
+        </li>
+      </ul>
+      <p class="sheet__more"><a href="/events.html">See all events</a></p>
+    </section>
+
+    <!-- What happens at the door and when plans change. Two short paragraphs,
+         each describing behaviour the build actually has. -->
+    <section class="sheet" aria-labelledby="how-title">
+      <h2 class="sheet__title" id="how-title">How the ticket works</h2>
+      <dl class="notes">
+        <div class="note">
+          <dt class="note__term">Seats are held while you pay</dt>
+          <dd class="note__text">
+            Picking a ticket reserves it for ten minutes. If the hold lapses the
+            seats go back on sale, so nobody loses a place to an abandoned basket.
+          </dd>
+        </div>
+        <div class="note">
+          <dt class="note__term">The QR is scanned once</dt>
+          <dd class="note__text">
+            Staff scan the ticket at the door and it is marked used. A second scan
+            is refused, so one ticket cannot let two people in.
+          </dd>
+        </div>
+        <div class="note">
+          <dt class="note__term">Refunds shrink closer to the date</dt>
+          <dd class="note__text">
+            Cancel early and you get most of the price back. The exact figure shows
+            before you confirm, and freed seats go to the waitlist.
+          </dd>
         </div>
       </dl>
     </section>
 
-    <!-- Three things the app actually does, each backed by something real in
-         the build rather than a marketing claim. -->
-    <section class="landing__section" aria-labelledby="how-title">
-      <h2 class="landing__heading" id="how-title">How it works</h2>
-      <ol class="steps">
-        <li class="step">
-          <span class="step__number" aria-hidden="true">1</span>
-          <h3 class="step__title">Find something on</h3>
-          <p class="step__text">
-            Filter by name, city, price or what's selling. Pick a ticket tier and
-            the seats left update as you choose.
-          </p>
-        </li>
-        <li class="step">
-          <span class="step__number" aria-hidden="true">2</span>
-          <h3 class="step__title">Hold, then pay</h3>
-          <p class="step__text">
-            Your seats are held for ten minutes while you pay, so nobody can take
-            them mid-checkout. If the hold lapses, they go back on sale.
-          </p>
-        </li>
-        <li class="step">
-          <span class="step__number" aria-hidden="true">3</span>
-          <h3 class="step__title">Show the QR</h3>
-          <p class="step__text">
-            Your ticket carries a signed QR code. Staff scan it once — a second
-            scan is refused, so one ticket cannot let two people in.
-          </p>
-        </li>
-      </ol>
-    </section>
-
-    <!-- What happens when plans change: the refund policy, stated plainly. -->
-    <section class="landing__section" aria-labelledby="promise-title">
-      <h2 class="landing__heading" id="promise-title">If your plans change</h2>
-      <div class="promise">
-        <div class="promise__item">
-          <h3 class="promise__title">Cancel in time, get more back</h3>
-          <p class="promise__text">
-            Cancel early and you get most of the ticket price back. The closer to
-            the event, the smaller the refund — and you see the exact figure
-            before you confirm.
-          </p>
-        </div>
-        <div class="promise__item">
-          <h3 class="promise__title">Sold out? Join the waitlist</h3>
-          <p class="promise__text">
-            When a seat is freed, the next person on the waitlist gets an offer
-            with a countdown. Nobody else can take it while it's yours.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section class="landing__cta">
-      <h2 class="landing__cta-title">Going out this weekend?</h2>
+    <section class="close-strip">
+      <p class="close-strip__text">Ready to book?</p>
       <a class="button button--signal" href="/events.html">See what's on</a>
     </section>
   </main>
 
   <footer class="site-footer">
-    <p>Group 22 Tickets App · Mock data. Payments are simulated.</p>
+    <p>Group 22 Tickets App. Mock data; payments are simulated.</p>
   </footer>
 
   <script type="module" src="/js/pages/landing.entry.js"></script>

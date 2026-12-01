@@ -45,7 +45,7 @@ function eventCard(event) {
       el('h2', { class: 'card__title' },
         el('a', { href: `/event.html?id=${encodeURIComponent(event.id)}` }, event.title),
       ),
-      el('p', { class: 'card__meta' }, `${event.venue} · ${event.city}`),
+      el('p', { class: 'card__meta' }, `${event.venue}, ${event.city}`),
       el('p', { class: 'card__meta' }, formatDateTime(event.startsAt)),
       el('p', { class: 'card__price' },
         event.cheapestPriceCents === 0 ? 'Free' : `From ${formatMoney(event.cheapestPriceCents)}`,
