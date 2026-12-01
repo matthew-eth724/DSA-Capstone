@@ -24,7 +24,7 @@ export function mountOrganizer(root) {
         'This page is for organizers. Your account is an ',
         getUser()?.role ?? 'attendee',
         ' account.'),
-      el('p', {}, el('a', { href: '/' }, 'Browse events instead')),
+      el('p', {}, el('a', { href: '/events.html' }, 'Browse events instead')),
     );
     return;
   }

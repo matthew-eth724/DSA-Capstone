@@ -962,3 +962,249 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
   .event__book { grid-column: 2; grid-row: 1; }
   .checkout { grid-column: 2; grid-row: 2; margin-top: 0; }
 }
+
+/* ==================================================================
+   7. Landing page
+   ================================================================== */
+/* The hero is the poster the brief asks for: one large statement, one action,
+   and enough space around both that neither has to shout for room. */
+
+.landing { background: var(--paper); }
+
+.landing__main {
+  flex: 1;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 var(--s-5) var(--s-8);
+}
+
+.hero {
+  position: relative;
+  margin: 0 calc(50% - 50vw) var(--s-7);
+  padding: var(--s-8) max(var(--s-5), calc((100vw - 1080px) / 2 + var(--s-5))) var(--s-7);
+  background: var(--ground);
+  color: var(--on-ground);
+  overflow: hidden;
+}
+
+/* A large, soft glow behind the headline. Pure decoration: it carries no text,
+   so its contrast never has to be measured. */
+.hero::before {
+  content: "";
+  position: absolute;
+  top: -30%;
+  right: -12%;
+  width: 52vw;
+  height: 52vw;
+  max-width: 640px;
+  max-height: 640px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 77, 46, 0.34), transparent 62%);
+  pointer-events: none;
+}
+
+.hero > * { position: relative; }
+
+.hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: var(--s-4);
+  font-size: var(--text-2xs);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--signal);
+}
+
+.hero__eyebrow::before {
+  content: "";
+  width: 26px; height: 2px;
+  background: var(--signal);
+}
+
+.hero__title {
+  font-size: clamp(2.75rem, 8vw, 5.25rem);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 0.94;
+  margin-bottom: var(--s-4);
+  max-width: 16ch;
+}
+
+/* The second line takes the accent, so the poster has one focal point. */
+.hero__title-em { color: var(--signal); }
+
+.hero__lede {
+  max-width: 48ch;
+  font-size: var(--text-lg);
+  line-height: 1.5;
+  color: var(--on-ground-muted);
+  margin-bottom: var(--s-6);
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-bottom: var(--s-7);
+}
+
+/* On the dark ground the default button needs re-drawing: its ink border and
+   white fill would disappear into the band. */
+.hero__actions .button {
+  border-color: var(--on-ground);
+  min-height: 52px;
+  padding: 0 var(--s-6);
+  font-size: var(--text-base);
+}
+
+.hero__actions .button--signal { border-color: var(--ink); }
+.hero__actions .button:hover { box-shadow: 4px 4px 0 rgba(250, 247, 242, 0.9); }
+
+.hero__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-4);
+  margin: 0;
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--ground-line);
+}
+
+.hero__facts dt {
+  font-size: var(--text-2xs);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--signal);
+  margin-bottom: var(--s-1);
+}
+
+.hero__facts dd {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--on-ground);
+}
+
+/* --- sections ----------------------------------------------------- */
+.landing__section { margin-bottom: var(--s-8); }
+
+.landing__heading {
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  margin-bottom: var(--s-5);
+  padding-bottom: var(--s-2);
+  border-bottom: 2px solid var(--ink);
+}
+
+/* --- steps -------------------------------------------------------- */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-5);
+}
+
+.step {
+  padding-top: var(--s-4);
+  border-top: var(--edge) solid var(--signal);
+}
+
+.step__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px; height: 30px;
+  margin-bottom: var(--s-3);
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--on-ground);
+  font-size: var(--text-xs);
+  font-weight: 800;
+}
+
+.step__title {
+  font-size: var(--text-lg);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: var(--s-2);
+}
+
+.step__text { font-size: var(--text-sm); color: var(--muted); }
+
+/* --- promise ------------------------------------------------------ */
+.promise {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+
+.promise__item {
+  padding: var(--s-5);
+  background: var(--card);
+  border: var(--edge) solid var(--ink);
+  border-radius: var(--radius);
+}
+
+.promise__title {
+  font-size: var(--text-lg);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: var(--s-2);
+  color: var(--money);
+}
+
+.promise__text { font-size: var(--text-sm); color: var(--muted); }
+
+/* --- closing call to action --------------------------------------- */
+.landing__cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+  padding: var(--s-6);
+  background: var(--ground);
+  color: var(--on-ground);
+  border-radius: var(--radius-lg);
+  position: relative;
+  overflow: hidden;
+}
+
+.landing__cta::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 4px;
+  background: var(--signal);
+}
+
+.landing__cta-title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.landing__cta .button { border-color: var(--on-ground); }
+
+@media (max-width: 860px) {
+  .steps { grid-template-columns: 1fr; gap: var(--s-5); }
+  .promise { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 700px) {
+  .hero { margin-left: -12px; margin-right: -12px; padding-left: var(--s-3); padding-right: var(--s-3); }
+  .landing__main { padding-left: var(--s-3); padding-right: var(--s-3); }
+  .hero__facts { grid-template-columns: 1fr; gap: var(--s-3); }
+  .hero__actions .button { width: 100%; }
+  .landing__cta { padding: var(--s-5); }
+}
+
+@media print {
+  .hero, .landing__cta { background: #fff; color: #000; }
+  .hero__title-em, .hero__eyebrow { color: #000; }
+  .hero::before, .landing__cta::after { display: none; }
+}

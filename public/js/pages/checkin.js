@@ -34,7 +34,7 @@ export function mountCheckin(root) {
       el('h1', {}, 'Check in'),
       el('p', { class: 'status status--error' },
         `This page is for staff. Your account is an ${getUser()?.role ?? 'attendee'} account.`),
-      el('p', {}, el('a', { href: '/' }, 'Browse events instead')),
+      el('p', {}, el('a', { href: '/events.html' }, 'Browse events instead')),
     );
     return;
   }

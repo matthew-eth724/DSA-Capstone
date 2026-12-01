@@ -124,7 +124,7 @@ const PASSWORD = 'correct horse battery';
 // Signs up through the browser so localStorage holds a real token.
 async function signUpInBrowser(cdp, role) {
   await cdp.send('Page.navigate', { url: `${BASE}/` });
-  await waitFor(cdp, 'document.querySelector("#app") !== null', { label: 'home' });
+  await waitFor(cdp, 'document.querySelector("#session") !== null', { label: 'landing page' });
   // The login page bounces you away when a session already exists, so the old
   // one is cleared first. localStorage is only reachable once a real page is
   // loaded — about:blank denies it.

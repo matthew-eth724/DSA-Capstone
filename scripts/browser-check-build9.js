@@ -120,7 +120,7 @@ const PASSWORD = 'correct horse battery';
 // Signs up in the browser so localStorage holds a real token.
 async function signUp(cdp, role) {
   await cdp.send('Page.navigate', { url: `${BASE}/` });
-  await waitFor(cdp, 'document.querySelector("#app") !== null', { label: 'home' });
+  await waitFor(cdp, 'document.querySelector("#session") !== null', { label: 'landing page' });
   await cdp.eval('localStorage.clear()');
   await cdp.send('Page.navigate', { url: `${BASE}/login.html?mode=signup` });
   await waitFor(cdp, 'document.querySelector("#email") !== null', { label: 'signup form' });

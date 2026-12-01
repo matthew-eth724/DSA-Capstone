@@ -3,24 +3,112 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Events — Group 22 Tickets App</title>
+  <title>Group 22 Tickets App — tickets for nights out</title>
+  <meta name="description" content="Find gigs, comedy and meetups near you, pay in seconds, and get a QR ticket on your phone.">
   <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body>
+<body class="landing">
   <header class="site-header">
     <a class="site-header__brand" href="/">Group 22 Tickets App</a>
     <nav aria-label="Main" id="session"></nav>
   </header>
 
-  <!-- The page script fills this. No data is ever written into the HTML itself. -->
-  <main id="app" class="site-main">
-    <p class="status">Loading…</p>
+  <main class="landing__main">
+    <!-- The hero is the poster: one loud line, one action, no clutter. -->
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="hero__eyebrow">Tickets for nights out</p>
+      <h1 class="hero__title" id="hero-title">
+        Your seat is<br>
+        <span class="hero__title-em">one tap away</span>
+      </h1>
+      <p class="hero__lede">
+        Gigs, comedy and meetups across Nigeria. Pay in seconds and your QR
+        ticket lands on your phone — no printing, no queue at the door.
+      </p>
+      <div class="hero__actions">
+        <a class="button button--signal" href="/events.html">Browse events</a>
+        <a class="button" href="/login.html?mode=signup">Create an account</a>
+      </div>
+      <dl class="hero__facts">
+        <div>
+          <dt>Seats</dt>
+          <dd>Never oversold</dd>
+        </div>
+        <div>
+          <dt>Refunds</dt>
+          <dd>Automatic and fair</dd>
+        </div>
+        <div>
+          <dt>Entry</dt>
+          <dd>QR scan at the door</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Three things the app actually does, each backed by something real in
+         the build rather than a marketing claim. -->
+    <section class="landing__section" aria-labelledby="how-title">
+      <h2 class="landing__heading" id="how-title">How it works</h2>
+      <ol class="steps">
+        <li class="step">
+          <span class="step__number" aria-hidden="true">1</span>
+          <h3 class="step__title">Find something on</h3>
+          <p class="step__text">
+            Filter by name, city, price or what's selling. Pick a ticket tier and
+            the seats left update as you choose.
+          </p>
+        </li>
+        <li class="step">
+          <span class="step__number" aria-hidden="true">2</span>
+          <h3 class="step__title">Hold, then pay</h3>
+          <p class="step__text">
+            Your seats are held for ten minutes while you pay, so nobody can take
+            them mid-checkout. If the hold lapses, they go back on sale.
+          </p>
+        </li>
+        <li class="step">
+          <span class="step__number" aria-hidden="true">3</span>
+          <h3 class="step__title">Show the QR</h3>
+          <p class="step__text">
+            Your ticket carries a signed QR code. Staff scan it once — a second
+            scan is refused, so one ticket cannot let two people in.
+          </p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- What happens when plans change: the refund policy, stated plainly. -->
+    <section class="landing__section" aria-labelledby="promise-title">
+      <h2 class="landing__heading" id="promise-title">If your plans change</h2>
+      <div class="promise">
+        <div class="promise__item">
+          <h3 class="promise__title">Cancel in time, get more back</h3>
+          <p class="promise__text">
+            Cancel early and you get most of the ticket price back. The closer to
+            the event, the smaller the refund — and you see the exact figure
+            before you confirm.
+          </p>
+        </div>
+        <div class="promise__item">
+          <h3 class="promise__title">Sold out? Join the waitlist</h3>
+          <p class="promise__text">
+            When a seat is freed, the next person on the waitlist gets an offer
+            with a countdown. Nobody else can take it while it's yours.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing__cta">
+      <h2 class="landing__cta-title">Going out this weekend?</h2>
+      <a class="button button--signal" href="/events.html">See what's on</a>
+    </section>
   </main>
 
   <footer class="site-footer">
-    <p>Mock data. Payments are simulated.</p>
+    <p>Group 22 Tickets App · Mock data. Payments are simulated.</p>
   </footer>
 
-  <script type="module" src="/js/pages/index.entry.js"></script>
+  <script type="module" src="/js/pages/landing.entry.js"></script>
 </body>
 </html>

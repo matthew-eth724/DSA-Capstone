@@ -214,7 +214,7 @@ async function run(cdp) {
   check('an attendee can sign up in the browser', true, attendeeEmail);
 
   // Find the event on the home page and open it.
-  await cdp.send('Page.navigate', { url: `${BASE}/` });
+  await cdp.send('Page.navigate', { url: `${BASE}/events.html` });
   await waitFor(cdp, 'document.querySelectorAll(".card").length > 0', { label: 'home cards' });
 
   const eventHref = await cdp.eval(`(() => {

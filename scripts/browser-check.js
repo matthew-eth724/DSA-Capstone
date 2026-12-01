@@ -134,7 +134,7 @@ async function waitFor(cdp, expression, { timeout = 5000, label = expression } =
 // --- the checks ------------------------------------------------------------
 async function run(cdp) {
   // 1. Browse
-  await cdp.send('Page.navigate', { url: `${BASE}/` });
+  await cdp.send('Page.navigate', { url: `${BASE}/events.html` });
   await waitFor(cdp, 'document.querySelectorAll(".card").length > 0', { label: 'event cards' });
 
   const titles = await cdp.eval('[...document.querySelectorAll(".card__title")].map(n => n.textContent)');
@@ -290,7 +290,7 @@ async function run(cdp) {
   check('a valid card completes the payment', /Paid/i.test(paid), paid);
 
   // 10. No innerHTML with data: the title is injected as text
-  await cdp.send('Page.navigate', { url: `${BASE}/` });
+  await cdp.send('Page.navigate', { url: `${BASE}/events.html` });
   await waitFor(cdp, 'document.querySelectorAll(".card__title a").length > 0', { label: 'cards for XSS check' });
   const xssSafe = await cdp.eval(`(() => {
     const node = document.querySelector('.card__title a');

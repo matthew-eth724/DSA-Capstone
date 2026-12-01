@@ -26,7 +26,7 @@ export function mountEvent(root) {
   if (!eventId) {
     root.replaceChildren(
       el('p', { class: 'status status--error' }, 'No event chosen.'),
-      el('p', {}, el('a', { href: '/' }, 'Back to all events')),
+      el('p', {}, el('a', { href: '/events.html' }, 'Back to all events')),
     );
     return;
   }
@@ -377,7 +377,7 @@ export function mountEvent(root) {
     } catch (error) {
       root.replaceChildren(
         el('p', { class: 'status status--error' }, error.message ?? 'Event not found.'),
-        el('p', {}, el('a', { href: '/' }, 'Back to all events')),
+        el('p', {}, el('a', { href: '/events.html' }, 'Back to all events')),
       );
       return;
     }
@@ -418,7 +418,7 @@ export function mountEvent(root) {
     // The band holds the title and the back link, on the dark ground, so an event
     // page opens the same way the browse page does.
     el('header', { class: 'page-head event__head' },
-      el('p', { class: 'back' }, el('a', { href: '/' }, '← All events')),
+      el('p', { class: 'back' }, el('a', { href: '/events.html' }, '← All events')),
       title,
       meta,
     ),

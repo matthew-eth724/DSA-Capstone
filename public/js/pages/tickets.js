@@ -177,7 +177,7 @@ export function mountTickets(root) {
         if (!keepMessage) {
           status.replaceChildren(
             el('span', {}, 'No tickets yet. '),
-            el('a', { href: '/' }, 'Find an event'),
+            el('a', { href: '/events.html' }, 'Find an event'),
           );
         }
         return;
