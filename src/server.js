@@ -118,6 +118,27 @@ if (isMain) {
   }
 
   const db = openDatabase(config.databaseFile);
+
+  // Seed on first boot only.
+  //
+  // A fresh deploy has no database (data/ is gitignored), and some hosts give no
+  // shell to run `npm run seed` in. So: if there is not a single published event,
+  // populate the demo data. This can only ever fire once — as soon as any event is
+  // published the condition is false forever — so it can never overwrite real
+  // bookings.
+  //
+  // What it deliberately does NOT do: repopulate a database that was lost. If the
+  // volume goes away, the app comes back with demo events rather than an empty
+  // site, which is a reasonable trade for a capstone and a bad one for a product.
+  // Logged loudly so it is never mistaken for real data.
+  const publishedCount = db.prepare('SELECT COUNT(*) AS n FROM events WHERE status = ?').get('published').n;
+  if (publishedCount === 0) {
+    logger.error?.('No published events found: seeding demo data (first boot only).');
+    const { seed } = await import('../scripts/seed.js');
+    const seeded = await seed(db);
+    logger.error?.(`Seeded ${seeded} demo events. Real bookings start from an empty table.`);
+  }
+
   const { server } = buildApp({
     logger,
     repository: createSqliteRepository(db),

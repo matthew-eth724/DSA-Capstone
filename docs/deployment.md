@@ -96,3 +96,26 @@ Worth saying plainly, since this is a course capstone:
 - There is no HTTPS terminator of our own — Railway provides TLS, but the app
   itself sets no HSTS. Check `src/http/securityHeaders.js` before pointing a real
   domain at it.
+
+## Seeding without a shell
+
+Not every host gives you a shell. So the server seeds itself, once:
+
+```
+if (no published events in the database) seed it
+```
+
+It lives in `src/server.js`, just after the database is opened. It logs
+`No published events found: seeding demo data (first boot only).` when it fires
+and says nothing on every boot after that.
+
+**It cannot overwrite real data.** The condition is "zero published events", so
+the moment anything is published it is false forever. Verified: a fresh database
+seeded to 3 events; a real booking was then made; after a restart the booking was
+still there and the event count was still 3, not 6.
+
+**What it deliberately does not do:** restore a lost database. If the disk is
+wiped the app comes back with demo events rather than an empty site. That is a
+reasonable trade for a capstone and the wrong behaviour for a product — if this
+were real, the seed would be a one-off job and the app would show the empty state
+instead.
