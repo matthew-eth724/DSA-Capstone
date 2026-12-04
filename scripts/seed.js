@@ -40,6 +40,89 @@ const EVENTS = [
       { name: 'General', priceCents: 300_000, capacity: 50 },
     ],
   },
+  {
+    title: 'Calabar Carnival Warm-Up',
+    city: 'Calabar',
+    venue: 'Millennium Park',
+    startsAt: '2026-12-18T16:00:00.000Z',
+    tiers: [
+      { name: 'Standing', priceCents: 200_000, capacity: 300 },
+      { name: 'Covered seating', priceCents: 600_000, capacity: 80 },
+      { name: 'Bandstand table', priceCents: 2_000_000, capacity: 12 },
+    ],
+  },
+  {
+    title: 'Ibadan Poetry Evening',
+    city: 'Ibadan',
+    venue: 'Kuti Hall',
+    startsAt: '2026-12-20T18:30:00.000Z',
+    tiers: [
+      { name: 'General', priceCents: 150_000, capacity: 120 },
+      { name: 'Front three rows', priceCents: 400_000, capacity: 24 },
+    ],
+  },
+  {
+    // Free admission: the price sort and the "From Free" label both depend on a
+    // zero-price tier existing.
+    title: 'Uyo Open Mic Night',
+    city: 'Uyo',
+    venue: 'Ibom Tropicana',
+    startsAt: '2026-12-22T19:00:00.000Z',
+    tiers: [
+      { name: 'Free entry', priceCents: 0, capacity: 150 },
+    ],
+  },
+  {
+    title: 'Kano Durbar Viewing Party',
+    city: 'Kano',
+    venue: 'Emir\'s Palace Viewing Ground',
+    startsAt: '2026-12-27T14:00:00.000Z',
+    tiers: [
+      { name: 'General', priceCents: 100_000, capacity: 400 },
+      { name: 'Family (4 seats)', priceCents: 350_000, capacity: 40 },
+    ],
+  },
+  {
+    title: 'Lagos Island Sunset Jazz',
+    city: 'Lagos Island',
+    venue: 'Freedom Park',
+    startsAt: '2027-01-08T17:30:00.000Z',
+    tiers: [
+      { name: 'General', priceCents: 450_000, capacity: 180 },
+      { name: 'Balcony', priceCents: 1_200_000, capacity: 30 },
+    ],
+  },
+  {
+    title: 'Warri Music Festival',
+    city: 'Warri',
+    venue: 'Effurun Stadium Gate',
+    startsAt: '2027-01-16T15:00:00.000Z',
+    tiers: [
+      { name: 'Day pass', priceCents: 800_000, capacity: 500 },
+      { name: 'Weekend pass', priceCents: 1_400_000, capacity: 200 },
+      { name: 'Backstage', priceCents: 3_500_000, capacity: 25 },
+    ],
+  },
+  {
+    title: 'Abuja Startup Demo Day',
+    city: 'Abuja',
+    venue: 'NITDA Auditorium',
+    startsAt: '2027-01-23T10:00:00.000Z',
+    tiers: [
+      { name: 'General', priceCents: 300_000, capacity: 250 },
+      { name: 'Founder pass', priceCents: 1_000_000, capacity: 60 },
+    ],
+  },
+  {
+    title: 'Aba Made Trade Fair',
+    city: 'Aba',
+    venue: 'Ariaria Market Square',
+    startsAt: '2027-02-04T09:00:00.000Z',
+    tiers: [
+      { name: 'Day entry', priceCents: 50_000, capacity: 1000 },
+      { name: 'Trade buyer pass', priceCents: 500_000, capacity: 100 },
+    ],
+  },
 ];
 
 const SEED_ORGANIZER = 'seed-organizer';

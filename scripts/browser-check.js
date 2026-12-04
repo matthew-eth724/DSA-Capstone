@@ -148,7 +148,21 @@ async function run(cdp) {
   })()`);
   await new Promise((r) => setTimeout(r, 400));
   const cityFiltered = await cdp.eval('[...document.querySelectorAll(".card__title")].map(n => n.textContent)');
-  check('city filter narrows to Abuja', cityFiltered.length === 1 && cityFiltered[0].includes('Jazz'),
+
+  // The old assertion was "exactly one result", which was true only while the seed
+  // held three events. What the check means to test is that every card shown
+  // genuinely belongs to Abuja, so the titles are compared against what the API
+  // reports for that city. That stays true as the list grows and still fails if
+  // the filter lets a non-Abuja event through.
+  const abujaTitles = await cdp.eval(`(async () => {
+    const res = await fetch('/api/events?city=Abuja');
+    const { events } = await res.json();
+    return events.map((e) => e.title);
+  })()`);
+  check('city filter narrows to Abuja',
+    cityFiltered.length > 0
+      && cityFiltered.length === abujaTitles.length
+      && cityFiltered.every((t) => abujaTitles.includes(t)),
     cityFiltered.join(' | '));
 
   // 3. Search
@@ -161,7 +175,8 @@ async function run(cdp) {
   })()`);
   await new Promise((r) => setTimeout(r, 400));
   const searched = await cdp.eval('[...document.querySelectorAll(".card__title")].map(n => n.textContent)');
-  check('search is case-insensitive', searched.length === 1, searched.join(' | '));
+  check('search is case-insensitive',
+    searched.length > 0 && searched.every((t) => /jazz/i.test(t)), searched.join(' | '));
 
   // 4. Sort by price
   // Sort lives behind the "More filters" toggle now, so open it before reaching
